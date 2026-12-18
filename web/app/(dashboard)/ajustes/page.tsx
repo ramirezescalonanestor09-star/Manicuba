@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { Notifications, ensurePushSubscribed, unsubscribePush } from '@/lib/notifications';
+import { useToast } from '@/components/Toast';
 
 interface Tenant {
   id: string;
@@ -149,6 +151,7 @@ export default function AjustesPage() {
       </button>
 
       <BackupCard />
+      <NotificationsSection />
     </div>
   );
 }
@@ -179,6 +182,153 @@ function BackupCard() {
       <button onClick={download} className="btn-primary mt-3">
         Descargar respaldo
       </button>
+    </section>
+  );
+}
+
+interface Preference {
+  id: number | null;
+  eventType: string;
+  channels: string[];
+  enabled: boolean;
+}
+
+const ALL_CHANNELS = ['INAPP', 'EMAIL', 'SMS', 'PUSH'] as const;
+
+const EVENT_LABELS: Record<string, string> = {
+  NEW_REQUEST: 'Nueva solicitud entrante',
+  NEW_MESSAGE: 'Nuevo mensaje de clienta',
+  QUOTE_ACCEPTED: 'Cotizacion aceptada',
+  QUOTE_REJECTED: 'Cotizacion rechazada',
+  PAYMENT_RECORDED: 'Pago registrado',
+  UPCOMING_REMINDER_OPERATOR: 'Recordatorio de cita (operadora)',
+  QUOTE_RECEIVED: '[clienta] Cotizacion recibida',
+  APPOINTMENT_CONFIRMED: '[clienta] Cita confirmada',
+  APPOINTMENT_CANCELLED: '[clienta] Cita cancelada',
+  APPOINTMENT_RESCHEDULED: '[clienta] Cita reagendada',
+  UPCOMING_REMINDER_CLIENT: '[clienta] Recordatorio',
+};
+
+function NotificationsSection() {
+  const [prefs, setPrefs] = useState<Preference[] | null>(null);
+  const [pushState, setPushState] = useState<'unknown' | 'on' | 'off' | 'denied'>('unknown');
+  const toast = useToast();
+
+  async function load() {
+    const list = await Notifications.getPreferences();
+    setPrefs(list);
+  }
+
+  useEffect(() => {
+    load().catch(() => {});
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      if (Notification.permission === 'denied') setPushState('denied');
+      else if (Notification.permission === 'granted') {
+        navigator.serviceWorker?.ready.then(async (r) => {
+          const s = await r.pushManager.getSubscription();
+          setPushState(s ? 'on' : 'off');
+        });
+      } else setPushState('off');
+    }
+  }, []);
+
+  async function togglePush() {
+    if (pushState === 'on') {
+      await unsubscribePush();
+      setPushState('off');
+      toast.success('Push desactivado');
+    } else {
+      const res = await ensurePushSubscribed();
+      if (res.ok) {
+        setPushState('on');
+        toast.success('Push activado');
+      } else if (res.reason === 'denied') {
+        setPushState('denied');
+        toast.error('Permiso denegado por el navegador');
+      } else {
+        toast.error('No se pudo activar: ' + res.reason);
+      }
+    }
+  }
+
+  async function toggleChannel(p: Preference, ch: string) {
+    const next = p.channels.includes(ch) ? p.channels.filter((c) => c !== ch) : [...p.channels, ch];
+    await Notifications.updatePreference(p.eventType, next, p.enabled);
+    load();
+  }
+
+  async function toggleEnabled(p: Preference) {
+    await Notifications.updatePreference(p.eventType, p.channels, !p.enabled);
+    load();
+  }
+
+  return (
+    <section id="notificaciones" className="card">
+      <h2 className="text-lg font-semibold">Notificaciones</h2>
+      <p className="mt-1 text-sm text-fg-soft">
+        Elige por donde recibir avisos. El push funciona en Chrome, Firefox y Safari 16.4+
+        (iPhone con la app anadida a la pantalla de inicio).
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-2 p-4">
+        <div>
+          <p className="font-semibold">Notificaciones push</p>
+          <p className="text-xs text-fg-muted">
+            Estado: {pushState === 'on' ? 'activas' : pushState === 'denied' ? 'denegadas' : 'desactivadas'}
+          </p>
+        </div>
+        <button
+          onClick={togglePush}
+          disabled={pushState === 'denied'}
+          className={pushState === 'on' ? 'btn-ghost' : 'btn-primary'}
+        >
+          {pushState === 'on' ? 'Desactivar' : 'Activar'}
+        </button>
+      </div>
+
+      {prefs === null ? (
+        <p className="mt-4 text-sm text-fg-muted">Cargando preferencias...</p>
+      ) : (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="text-left text-xs uppercase tracking-wide text-fg-muted">
+                <th className="py-2 pr-2">Evento</th>
+                {ALL_CHANNELS.map((c) => (
+                  <th key={c} className="px-2 py-2 text-center">{c}</th>
+                ))}
+                <th className="pl-2 text-right">Activo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {prefs.map((p) => (
+                <tr key={p.eventType} className="border-t border-border">
+                  <td className="py-2 pr-2">{EVENT_LABELS[p.eventType] ?? p.eventType}</td>
+                  {ALL_CHANNELS.map((c) => (
+                    <td key={c} className="px-2 py-2 text-center">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-primary"
+                        checked={p.channels.includes(c)}
+                        onChange={() => toggleChannel(p, c)}
+                        disabled={!p.enabled}
+                      />
+                    </td>
+                  ))}
+                  <td className="py-2 pl-2 text-right">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-primary"
+                      checked={p.enabled}
+                      onChange={() => toggleEnabled(p)}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

@@ -281,3 +281,9 @@ DEFAULT_FROM_EMAIL = env("SMTP_FROM", "Manicuba <no-reply@manicuba.app>")
 SMS_DRIVER = env("SMS_DRIVER", "noop")
 SMS_CUBACEL_API_URL = os.environ.get("SMS_CUBACEL_API_URL", "")
 SMS_CUBACEL_API_KEY = os.environ.get("SMS_CUBACEL_API_KEY", "")
+
+# Web Push (VAPID). Generar: py_vapid -> private_pem / public_pem.
+# La publica se expone a /api/notifications/push/public-key.
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+VAPID_CLAIM_EMAIL = os.environ.get("VAPID_CLAIM_EMAIL", "support@manicuba.app")

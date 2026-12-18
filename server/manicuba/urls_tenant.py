@@ -18,5 +18,6 @@ urlpatterns = [
     path("api/threads/", include("apps.messaging.urls")),
     path("api/gallery/", include("apps.gallery.urls")),
     path("api/cash/", include("apps.cash.urls")),
+    path("api/notifications/", include("apps.notifications.urls")),
     path("api/public/", include("apps.requests.urls_public")),
 ]

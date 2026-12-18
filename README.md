@@ -76,6 +76,48 @@ worker que cachea el shell + fotos (`cache-first` en `/files/*`,
 `stale-while-revalidate` en el shell). En iOS: Safari → Compartir → "Añadir a pantalla
 de inicio" y abre en pantalla completa.
 
+## Sistema de notificaciones
+
+Cobertura de eventos:
+
+| Evento del dominio             | Destinatario  | Canales por defecto     |
+|--------------------------------|---------------|-------------------------|
+| Nueva solicitud publica        | Manicuri      | INAPP + Email + Push    |
+| Mensaje de clienta             | Manicuri      | INAPP + Push            |
+| Clienta acepta cotizacion      | Manicuri      | INAPP + Email + Push    |
+| Clienta rechaza cotizacion     | Manicuri      | INAPP + Push            |
+| Pago registrado                | Manicuri      | INAPP                   |
+| Recordatorio 24h antes         | Manicuri      | INAPP + Push            |
+| Cotizacion recibida            | Clienta       | Email + INAPP           |
+| Cita confirmada / cancelada    | Clienta       | Email + INAPP           |
+| Recordatorio 24h antes         | Clienta       | Email + INAPP           |
+
+Infraestructura:
+
+- **Dispatcher central** `apps.notifications.dispatcher.notify(...)` crea
+  `NotificationEvent` + `NotificationDelivery` por canal, resolviendo
+  `NotificationPreference` por usuario (con fallback a defaults).
+- **Signals** en `apps/notifications/signals.py` traducen mutaciones del dominio
+  (`ServiceRequest`, `Message`, `Quote`, `Appointment`) en notificaciones. No hace falta
+  llamar manualmente al dispatcher desde las vistas.
+- **Celery** envia email/SMS/push en background (`dispatch_delivery` con retry
+  exponencial).
+- **WebSocket** `/ws/notifications/?token=<jwt>` emite en vivo al bell del dashboard.
+- **Web Push (VAPID)** via `pywebpush`: la manicuri pulsa "Activar" en el banner o en
+  Ajustes → el navegador se suscribe → Django envia el payload JSON → el service worker
+  muestra la notificacion tipo iOS/Android. Funciona en Safari 16.4+ sobre PWA instalada.
+- **Preferencias por usuario** editables desde `/ajustes#notificaciones`: matriz de
+  evento × canal + toggle global.
+
+Para habilitar push en prod:
+
+```bash
+python -c "from py_vapid import Vapid; v=Vapid(); v.generate_keys(); \
+  print(v.private_pem().decode()); print(v.public_pem().decode())"
+# Guarda la privada en VAPID_PRIVATE_KEY (sin commit). La publica se expone via
+# /api/notifications/push/public-key cuando el frontend se suscribe.
+```
+
 ## Multi-tenant + dominios
 
 | Entorno | Landing       | Tenant                            |

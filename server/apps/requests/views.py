@@ -20,7 +20,6 @@ from apps.common.images import process_upload
 from apps.common.permissions import IsTenantUser
 from apps.common.phone import normalize_phone
 from apps.messaging.models import MessageThread
-from apps.notifications.service import send_notification
 
 from .models import Quote, RequestImage, RequestStatus, ServiceRequest
 from .serializers import (
@@ -163,16 +162,7 @@ class PublicRequestCreateView(APIView):
                     width=processed.width, height=processed.height, size=processed.size,
                 )
 
-        # Notifica a la manicuri por correo.
-        send_notification(
-            channel="EMAIL",
-            to=tenant.email,
-            subject=f"Nueva solicitud de {client.full_name}",
-            body=(
-                f"Tienes una nueva solicitud personalizada de {client.full_name} "
-                f"({phone}).\n\nDetalle: {req.description}\n\nRevisalo en tu panel."
-            ),
-        )
+        # El signal `on_request_created` dispara las notificaciones (in-app + email + push).
         log_action(
             tenant=tenant, action="CREATE_PUBLIC_REQUEST", entity="ServiceRequest",
             entity_id=req.id, metadata={"client_id": client.id},

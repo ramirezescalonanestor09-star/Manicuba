@@ -19,6 +19,7 @@ import {
 
 import { clearSession, loadSession, type Session } from '@/lib/auth';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { NotificationBell, usePushPermissionBanner } from '@/components/NotificationBell';
 
 const NAV = [
   { href: '/dashboard', label: 'Inicio', icon: Home },
@@ -86,6 +87,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <ThemeToggle />
             <button
               onClick={logout}
@@ -99,6 +101,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
+
+      <PushBanner />
 
       <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6 md:px-6">
         {/* Sidebar (desktop) */}
@@ -150,6 +154,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           })}
         </div>
       </nav>
+    </div>
+  );
+}
+
+function PushBanner() {
+  const { visible, enable, dismiss } = usePushPermissionBanner();
+  if (!visible) return null;
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-3 md:px-6">
+      <div className="card flex flex-col items-start gap-3 bg-gradient-to-br from-primary-soft to-accent-soft sm:flex-row sm:items-center">
+        <div className="flex-1 text-sm">
+          <strong>Activa las notificaciones</strong>
+          <p className="text-fg-soft">
+            Recibe un aviso al instante cuando entra una solicitud, un mensaje o se acepta una cita.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={dismiss} className="btn-ghost text-sm">
+            Ahora no
+          </button>
+          <button onClick={enable} className="btn-primary text-sm">
+            Activar
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

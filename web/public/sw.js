@@ -1,5 +1,5 @@
-// Manicuba Service Worker — cache-first para shell, network-first para datos.
-const CACHE = 'manicuba-shell-v1';
+// Manicuba Service Worker — cache + push notifications.
+const CACHE = 'manicuba-shell-v2';
 const SHELL = ['/', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -52,4 +52,42 @@ self.addEventListener('fetch', (event) => {
       }),
     );
   }
+});
+
+// --- Push notifications ----------------------------------------------------
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (err) {
+    payload = { title: 'Manicuba', body: event.data ? event.data.text() : '' };
+  }
+  const title = payload.title || 'Manicuba';
+  const options = {
+    body: payload.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    data: { url: payload.url || '/', eventType: payload.eventType, ...payload.data },
+    tag: payload.eventType || 'manicuba',
+    renotify: true,
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data && event.notification.data.url ? event.notification.data.url : '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      const target = new URL(url, self.location.origin).href;
+      const match = wins.find((w) => w.url === target);
+      if (match) return match.focus();
+      const same = wins.find((w) => w.url.startsWith(self.location.origin));
+      if (same) {
+        same.focus();
+        return same.navigate(url);
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });
