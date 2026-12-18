@@ -115,6 +115,9 @@ class ManicubaTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
     def get_token(cls, user: User):
         token = super().get_token(user)
+        # PyJWT 2.10+ exige que 'sub' sea string (RFC 7519); por defecto
+        # SimpleJWT mete el id como int y rompe la validacion.
+        token["sub"] = str(user.id)
         token["tid"] = str(user.tenant_id) if user.tenant_id else ""
         token["role"] = user.role
         token["email"] = user.email

@@ -40,6 +40,7 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         refresh = RefreshToken.for_user(user)
+        refresh["sub"] = str(user.id)
         refresh["tid"] = str(user.tenant_id or "")
         refresh["role"] = user.role
         refresh["email"] = user.email

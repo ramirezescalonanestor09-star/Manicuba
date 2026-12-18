@@ -28,16 +28,17 @@ async function refreshAccessToken(): Promise<string | null> {
   if (!token) return null;
   refreshing = (async () => {
     try {
-      const res = await fetch(`${API_URL}/api/auth/refresh`, {
+      // SimpleJWT espera {refresh}; devuelve {access, refresh?} (refresh si rotacion=ON).
+      const res = await fetch(`${API_URL}/api/auth/refresh/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: token }),
+        body: JSON.stringify({ refresh: token }),
       });
       if (!res.ok) return null;
-      const data = (await res.json()) as { accessToken: string; refreshToken: string };
-      window.localStorage.setItem(ACCESS, data.accessToken);
-      window.localStorage.setItem(REFRESH, data.refreshToken);
-      return data.accessToken;
+      const data = (await res.json()) as { access: string; refresh?: string };
+      window.localStorage.setItem(ACCESS, data.access);
+      if (data.refresh) window.localStorage.setItem(REFRESH, data.refresh);
+      return data.access;
     } catch {
       return null;
     } finally {
@@ -65,6 +66,16 @@ function extractMessage(text: string, status: number): string {
   return `Error ${status}`;
 }
 
+/** Django+DRF requiere trailing slash. Normalizamos aqui para evitar 301 que
+ * pierden el Authorization en el redirect. Querystring respetado. */
+function withSlash(path: string): string {
+  const [base, qs] = path.split('?', 2);
+  if (!base.endsWith('/')) {
+    return `${base}/${qs ? '?' + qs : ''}`;
+  }
+  return path;
+}
+
 async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
   const headers = new Headers(opts.headers);
   if (opts.auth !== false) {
@@ -73,7 +84,7 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
   }
   if (opts.json !== undefined) headers.set('Content-Type', 'application/json');
 
-  const res = await fetch(`${API_URL}/api${path}`, {
+  const res = await fetch(`${API_URL}/api${withSlash(path)}`, {
     ...opts,
     headers,
     body: opts.json !== undefined ? JSON.stringify(opts.json) : opts.body,
