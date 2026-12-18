@@ -1,0 +1,27 @@
+{
+  "name": "Manicuba",
+  "short_name": "Manicuba",
+  "description": "Plataforma para manicuris cubanas: agenda, clientas y disenos personalizados.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff5f7",
+  "theme_color": "#ec4f7a",
+  "lang": "es-CU",
+  "dir": "ltr",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Nueva solicitud", "url": "/" },
+    { "name": "Mi agenda", "url": "/agenda" }
+  ]
+}

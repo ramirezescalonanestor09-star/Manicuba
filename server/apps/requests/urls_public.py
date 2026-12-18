@@ -1,0 +1,13 @@
+from django.urls import path
+
+from apps.messaging.views import PublicThreadMessagesView
+
+from .views import PublicDecisionView, PublicRequestCreateView, PublicRequestView, PublicTenantView
+
+urlpatterns = [
+    path("tenants/<slug:slug>/", PublicTenantView.as_view()),
+    path("tenants/<slug:slug>/requests/", PublicRequestCreateView.as_view()),
+    path("requests/<str:token>/", PublicRequestView.as_view()),
+    path("requests/<str:token>/decision/", PublicDecisionView.as_view()),
+    path("threads/<str:token>/messages/", PublicThreadMessagesView.as_view()),
+]

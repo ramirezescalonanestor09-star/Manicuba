@@ -1,0 +1,20 @@
+[Unit]
+Description=Manicuba Gunicorn (Django HTTP)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=manicuba
+WorkingDirectory=/srv/manicuba/server
+EnvironmentFile=/srv/manicuba/server/.env
+Environment=DJANGO_SETTINGS_MODULE=manicuba.settings.prod
+ExecStart=/srv/manicuba/.venv/bin/gunicorn manicuba.wsgi:application \
+  --bind 127.0.0.1:8000 \
+  --workers 3 \
+  --worker-class sync \
+  --timeout 30 \
+  --access-logfile - \
+  --error-logfile -
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

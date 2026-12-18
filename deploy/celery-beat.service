@@ -1,0 +1,14 @@
+[Unit]
+Description=Manicuba Celery beat (scheduler)
+After=network.target redis-server.service
+
+[Service]
+User=manicuba
+WorkingDirectory=/srv/manicuba/server
+EnvironmentFile=/srv/manicuba/server/.env
+Environment=DJANGO_SETTINGS_MODULE=manicuba.settings.prod
+ExecStart=/srv/manicuba/.venv/bin/celery -A manicuba beat --loglevel=info
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

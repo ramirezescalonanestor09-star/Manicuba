@@ -1,220 +1,137 @@
 # Manicuba
 
-Plataforma SaaS multi-tenant para manicuris cubanas: gestiona clientas, recibe solicitudes
-con fotos de inspiracion desde un enlace publico y envia cotizaciones por WhatsApp,
-Telegram, correo, SMS o chat in-app. Multi-moneda **CUP / MLC / USD**.
+Plataforma SaaS **multi-tenant** para manicuris cubanas: gestiona clientas, recibe
+solicitudes con fotos de inspiracion desde un enlace publico y envia cotizaciones por
+WhatsApp, Telegram, correo, SMS o chat in-app. Multi-moneda **CUP / MLC / USD**.
 
-El backend es **API-first** (NestJS + Prisma + PostgreSQL) para que en una segunda fase la
-misma API alimente una app movil nativa (React Native + Expo).
+**Stack**
 
-## Estructura del monorepo
+- Backend: **Django 5 + Django REST Framework**, multi-tenant con **django-tenants**
+  (schema de Postgres por manicuri), Celery para jobs, Channels para WebSocket, Pillow
+  para procesar fotos, django-storages para S3/R2 opcional.
+- Frontend: **Next.js 15** como **PWA instalable** (iOS "Añadir a pantalla de inicio"),
+  Tailwind + lucide-react, dark mode.
+- Auth: **djangorestframework-simplejwt** (access + refresh rotando).
+
+## Estructura
 
 ```
-apps/
-  api      NestJS REST + WebSocket
-  web      Next.js (dashboard manicuri + paginas publicas + PWA)
-  mobile   placeholder para futura React Native
-packages/
-  shared   schemas Zod, tipos TS, utils de moneda y share-links
+server/     Django + DRF (API + Channels + Celery)
+web/        Next.js PWA
+deploy/     nginx, systemd units
+docker-compose.yml        Postgres + Redis en 5433/6380
 ```
 
-## Requisitos
-
-- Node.js 20+
-- pnpm 9+ (`npm install -g pnpm`)
-- Docker + docker compose
-
-## Arranque rapido
+## Arranque rapido (dev)
 
 ```bash
-# 1. Instalar dependencias (esto tambien ejecuta `prisma generate` automaticamente)
-pnpm install
-
-# 2. Construir el paquete compartido la primera vez
-pnpm --filter @manicuba/shared build
-
-# 3. Levantar Postgres + Redis
+# 1. Infra
 docker compose up -d
 
-# 4. Configurar variables de entorno
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
+# 2. Backend
+cd server
+python -m venv .venv && source .venv/bin/activate
+pip install -e '.[dev]'              # o `uv sync`
+cp .env.example .env
+python manage.py migrate_schemas --shared      # schema public
+python manage.py seed_demo                      # crea tenant salon-demo + servicios
+python manage.py migrate_schemas                # migra schemas tenant
+python manage.py runserver 0.0.0.0:8000
 
-# 5. Migrar y sembrar la base
-pnpm --filter @manicuba/api prisma:migrate
-pnpm --filter @manicuba/api prisma:seed
+# En otras terminales:
+celery -A manicuba worker -l info
+celery -A manicuba beat -l info
 
-# 6. Levantar todo (API en :4000, web en :3000)
+# 3. Frontend
+cd ../web
+cp .env.example .env
+pnpm install
 pnpm dev
 ```
 
-> Si ves errores de import como `Cannot find module '@manicuba/shared'` o
-> `@prisma/client did not initialize yet`, mira la seccion de **Resolucion de
-> problemas** mas abajo.
+Credenciales del tenant demo:
+- Enlace publico: <http://salon-demo.lvh.me:3000/agendar>
+- Dashboard: <http://salon-demo.lvh.me:3000/login> — `demo@manicuba.app` / `manicuba123`
 
-Credenciales del tenant demo creado por el seed:
-
-- URL publica: <http://localhost:3000/m/salon-demo>
-- Login dashboard: `demo@manicuba.app` / `manicuba123`
+> `lvh.me` apunta a `127.0.0.1` por defecto, asi funcionan los subdominios sin tocar
+> `/etc/hosts`. En producción el patron es `salon-demo.manicuba.app`.
 
 ## Flujo principal
 
-1. Manicuri se registra y obtiene un slug publico (`manicuba.app/m/<slug>`).
-2. La clienta abre `/m/<slug>/agendar` y manda una solicitud con descripcion + hasta 5 fotos.
-3. La manicuri recibe la solicitud en su panel, la revisa y arma una **cotizacion**
-   (monto + moneda + mensaje + vigencia).
-4. Comparte la cotizacion con un click via:
-   - WhatsApp deep link (`wa.me`)
-   - Telegram (`t.me/share/url`)
-   - Correo (`mailto:`)
-   - SMS (`sms:`)
-   - Chat in-app dentro del enlace publico de seguimiento
-5. La clienta abre `/r/<token>`, ve la cotizacion y puede **aceptar** (se crea la cita) o
-   **rechazar/contraproponer** por chat.
+1. La manicuri se registra en `manicuba.app/registro` → se crea Tenant + Domain + User
+   OWNER + schema de Postgres propio.
+2. Comparte el enlace `salon-demo.manicuba.app/agendar`.
+3. La clienta envia la solicitud con hasta 5 fotos de inspiracion → Pillow las optimiza
+   (WebP 82q, redim 1600 max) y las guarda en `MEDIA_ROOT` o S3 segun `STORAGE_DRIVER`.
+4. La manicuri cotiza desde el dashboard (monto + moneda + mensaje + vigencia). Un boton
+   abre WhatsApp/Telegram/correo/SMS con el link `/r/<token>` prellenado.
+5. La clienta abre `/r/<token>`, acepta → se crea `Appointment` validando contra
+   `AvailabilityService.assert_slot_free` y usando la duracion del servicio.
+6. 24h antes de la cita, Celery dispara el recordatorio por correo.
 
-## Funcionalidades destacadas
+## PWA instalable
 
-- **Multi-tenant** por `tenantId` con guard global JWT y auditoria de mutaciones criticas.
-- **Multi-moneda** CUP, MLC y USD con formato es-CU.
-- **Subida de imagenes** optimizada con Sharp; storage local **o** S3/R2 (`STORAGE_DRIVER`).
-- **Chat in-app en tiempo real** via WebSocket (Socket.IO) con fallback a polling. Soporta
-  imagenes adjuntas desde el lado de la manicuri.
-- **Validacion de horarios**: bloquea citas solapadas y respeta las ventanas / excepciones
-  configuradas por la manicuri.
-- **Recordatorios automaticos** 24h antes (BullMQ + Redis), cancelables al reagendar.
-- **Caja**: registra pago + propina + metodo por cita; reporte de ingresos, gastos y
-  ganancia neta por moneda.
-- **Plantillas de cotizacion** reutilizables, seleccionables al armar el mensaje.
-- **Modo "Disponible ahora"** con expiracion automatica, visible en la pagina publica.
-- **Backup exportable** en JSON (clientas, servicios, citas, gastos, plantillas, galeria).
-- **Recuperacion de contrasena** via correo (token de 1 hora, hash SHA-256 en BD).
-- **PWA con service worker**: cache del shell + cache-first de imagenes para zonas con
-  conexion intermitente.
-- **Adapter SMS** pluggable (`SMS_DRIVER=cubacel` listo para conectar API real).
-- **Sistema de fidelizacion** con incremento automatico al cobrar.
-- **Portafolio publico** con galeria.
-- **Rate-limit** y captcha-friendly en endpoints publicos.
+El `web/` ya trae `manifest.json`, `apple-mobile-web-app-*`, `theme-color` y un service
+worker que cachea el shell + fotos (`cache-first` en `/files/*`,
+`stale-while-revalidate` en el shell). En iOS: Safari → Compartir → "Añadir a pantalla
+de inicio" y abre en pantalla completa.
 
-## Comandos utiles
+## Multi-tenant + dominios
+
+| Entorno | Landing       | Tenant                            |
+|---------|---------------|------------------------------------|
+| Dev     | `lvh.me:3000` | `salon-demo.lvh.me:3000` (y `:8000` para la API) |
+| Prod    | `manicuba.app`| `salon-demo.manicuba.app`          |
+
+`django-tenants` elige el schema por `Host` header; nginx pasa el host intacto
+(`proxy_set_header Host $host;`). Cada subdominio es una PWA independiente (permite
+personalizar manifest por tenant).
+
+## Tests
 
 ```bash
-pnpm dev                                 # API + web en watch
-pnpm build                               # build de todo
-pnpm typecheck                           # check TypeScript
-pnpm --filter @manicuba/api test         # tests unitarios
-pnpm --filter @manicuba/api prisma:migrate
+cd server && pytest
 ```
 
-## Verificacion end-to-end manual
+Suite incluida: `test_phone` (normalizacion E.164 cubana) y `test_slot_calculator`
+(reglas de reserva al aceptar). Mas tests se agregan segun se estabilicen los flujos.
 
-1. `pnpm dev`
-2. Abrir <http://localhost:3000/m/salon-demo/agendar> y enviar una solicitud con 1-2 fotos.
-3. Iniciar sesion en <http://localhost:3000/login> con `demo@manicuba.app` / `manicuba123`.
-4. Ir a *Solicitudes* → abrir la solicitud → cotizar (ej. 3500 CUP).
-5. Click en **WhatsApp** y verificar que se abre `wa.me/<phone>?text=...` con el enlace
-   `/r/<token>` correctamente.
-6. Abrir `/r/<token>` en otra ventana, aceptar la cotizacion. La cita aparece en *Agenda*.
-7. Probar el chat in-app desde ambos lados (clienta y manicuri).
+## Despliegue en VPS ("mismo stack Brasender")
 
-## Endurecimiento de produccion
+Archivos en `deploy/`:
 
-- **Helmet** + **compression** activados.
-- **CORS** controlado por `CORS_ALLOWED_ORIGINS` (separado por coma; `*` solo en dev).
-- **Filtro global de excepciones** mapea Prisma (P2002 conflict, P2025 not found) y
-  `HttpException` a un cuerpo JSON consistente: `{ statusCode, message, details? }`.
-- **Health check** publico en `GET /api/health` con verificacion de DB.
-- **Shutdown hooks** habilitados para cerrar Prisma/BullMQ/sockets de forma limpia.
-- **Path traversal** en storage local resuelto con `path.resolve` + verificacion de
-  prefijo.
-- **Refresco automatico de access token** en el cliente web con cola single-flight; al
-  fallar el refresh redirige a `/login` solo si la ruta lo requiere.
+- `nginx.conf` — virtual host `*.manicuba.app`, HTTPS por Certbot.
+- `gunicorn.service` — Django HTTP (`:8000`).
+- `daphne.service` — WebSocket (`:8001`).
+- `celery.service` + `celery-beat.service`.
 
-## Verificacion
-
+Pasos resumidos:
 ```bash
-pnpm --filter @manicuba/shared test          # tests unitarios (phone, currency, share-links)
-pnpm --filter @manicuba/api test              # AvailabilityService.assertSlotFree (jest)
-curl http://localhost:4000/api/health         # health check
+# en el VPS:
+useradd -m -s /bin/bash manicuba
+sudo -u manicuba git clone <repo> /srv/manicuba
+sudo -u manicuba python3.12 -m venv /srv/manicuba/.venv
+/srv/manicuba/.venv/bin/pip install -e '/srv/manicuba/server'
+cp /srv/manicuba/deploy/*.service /etc/systemd/system/
+cp /srv/manicuba/deploy/nginx.conf /etc/nginx/sites-available/manicuba
+ln -s /etc/nginx/sites-available/manicuba /etc/nginx/sites-enabled/
+certbot --nginx -d manicuba.app -d '*.manicuba.app'
+systemctl enable --now gunicorn daphne celery celery-beat nginx
 ```
 
-## Resolucion de problemas comunes
+## Resolucion de problemas
 
-**1. `Cannot find module '@manicuba/shared'` cuando arranca la API**
+- **`P1000: Authentication failed`**: hay otro Postgres en 5432 y Docker esta en 5433.
+  Chequea `apps/api/.env` → `POSTGRES_PORT=5433`.
+- **`EADDRINUSE :8000`**: otro proceso tiene el puerto, `fuser -k 8000/tcp`.
+- **`channels_redis` falla al conectar**: Redis caido o apuntando a otro puerto;
+  verifica `REDIS_URL`.
+- **Nuevo tenant no abre en subdominio**: asegurate de que `Domain.domain` incluya el
+  sufijo correcto (en dev `salon-demo.lvh.me`, en prod `salon-demo.manicuba.app`).
 
-El paquete `@manicuba/shared` se exporta desde `dist/`, asi que **necesita estar
-construido al menos una vez** antes de levantar la API. Esto pasa solo si saltaste
-turbo y ejecutaste `nest start` directo. Solucion:
+## Historial
 
-```bash
-pnpm --filter @manicuba/shared build
-# o simplemente
-pnpm dev      # turbo construye shared antes de arrancar dev
-```
-
-**2. `@prisma/client did not initialize yet` o `Cannot find module '.prisma/client'`**
-
-Falta correr `prisma generate`. Lo agregamos como `postinstall`, pero si lo viste antes
-de eso, ejecutalo a mano:
-
-```bash
-pnpm --filter @manicuba/api prisma:generate
-```
-
-**3. Errores de native build en `argon2` o `sharp`**
-
-Son binarios nativos. Necesitas Python 3 y herramientas de build (en Linux:
-`build-essential`, en macOS: `xcode-select --install`). Si pnpm con symlinks falla:
-
-```bash
-pnpm install --shamefully-hoist
-```
-
-**4. CI falla con `ERR_PNPM_NO_LOCKFILE`**
-
-No hay `pnpm-lock.yaml` commiteado. Genera uno localmente con `pnpm install`, commitealo,
-y cambia el workflow de CI de `--no-frozen-lockfile` a `--frozen-lockfile`.
-
-**5. Peer dep warnings de React 18 con Next 15**
-
-Son warnings, no errores. Next 15 admite React 18.3.x oficialmente. Ignoralos.
-
-**6. `EADDRINUSE :4000` o `:3000`**
-
-Otro proceso escuchando. `lsof -i :4000` (o `:3000`) para encontrarlo, o cambia
-`PORT` en `apps/api/.env`.
-
-**7. `bind: address already in use` al levantar Docker, o `ECONNREFUSED`**
-
-El docker-compose mapea **5433 (host) → 5432 (contenedor)** para Postgres y
-**6380 → 6379** para Redis, asi nunca choca con un Postgres/Redis ya instalado en
-tu sistema. Asegurate de que tu `.env` use esos puertos:
-
-```
-DATABASE_URL=postgresql://manicuba:manicuba@localhost:5433/manicuba?schema=public
-REDIS_HOST=localhost
-REDIS_PORT=6380
-```
-
-Comprobaciones:
-
-```bash
-docker compose ps                          # ambos "Up", postgres "healthy"
-sudo ss -ltnp | grep -E ':(5433|6380)'     # docker debe tener esos puertos
-docker exec -it manicuba-postgres psql -U manicuba -d manicuba -c '\conninfo'
-```
-
-Si vienes de una version anterior con 5432/6379 y ya tenias volumenes:
-
-```bash
-docker compose down -v && docker compose up -d
-```
-
-## Roadmap
-
-- App movil nativa (Expo) consumiendo la misma API.
-- Push notifications.
-- Integracion real con WhatsApp/Telegram via API oficial.
-- Recordatorios automaticos via BullMQ + Redis (24h antes de la cita).
-- Adapter SMS para Cubacel/ETECSA.
-- Pagos cuando exista pasarela viable en Cuba.
-- Render IA del diseño sobre la mano.
+La aplicacion estaba antes en NestJS + Next.js (branch inicial). Se migro a Django + DRF
+para unificar stack con el resto de los repos. Todas las features se mantuvieron: el
+flujo publico de cotizaciones, el chat in-app, los recordatorios 24h, la caja, las
+plantillas, el modo "Disponible ahora", el backup JSON y la PWA.

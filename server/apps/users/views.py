@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import hashlib
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+from apps.common.audit import log_action
+
+from .models import User
+from .serializers import (
+    ForgotPasswordSerializer,
+    MeSerializer,
+    RegisterSerializer,
+    ResetPasswordSerializer,
+    _session_payload,
+)
+
+
+class RegisterView(APIView):
+    """Registro: crea Tenant + Domain + User OWNER y devuelve sesion."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        host = request.get_host().split(":")[0]
+        # En dev usamos lvh.me, en prod manicuba.app.
+        base = ".".join(host.split(".")[-2:]) if "." in host else "manicuba.app"
+        serializer = RegisterSerializer(data=request.data, context={"host": base})
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        refresh = RefreshToken.for_user(user)
+        refresh["tid"] = str(user.tenant_id or "")
+        refresh["role"] = user.role
+        refresh["email"] = user.email
+        access = str(refresh.access_token)
+
+        log_action(
+            tenant=user.tenant,
+            user=user,
+            action="REGISTER",
+            entity="Tenant",
+            entity_id=str(user.tenant_id),
+        )
+        return Response(
+            _session_payload(user, access, str(refresh)), status=status.HTTP_201_CREATED
+        )
+
+
+class LoginView(TokenObtainPairView):
+    permission_classes = [AllowAny]
+
+
+class RefreshView(TokenRefreshView):
+    permission_classes = [AllowAny]
+
+
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        tenant = request.user.tenant
+        return Response(
+            {
+                "user": MeSerializer(request.user).data,
+                "tenant": (
+                    {
+                        "id": str(tenant.id),
+                        "slug": tenant.slug,
+                        "businessName": tenant.business_name,
+                        "ownerName": tenant.owner_name,
+                        "defaultCurrency": tenant.default_currency,
+                        "timezone": tenant.timezone,
+                        "phoneE164": tenant.phone_e164,
+                        "email": tenant.email,
+                        "bio": tenant.bio,
+                        "loyaltyEvery": tenant.loyalty_every,
+                        "loyaltyDiscount": tenant.loyalty_discount,
+                    }
+                    if tenant
+                    else None
+                ),
+            }
+        )
+
+
+class ForgotPasswordView(APIView):
+    """Envia enlace de reset (vence 1h). Siempre responde 204 para no filtrar
+    si el email existe o no."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = ForgotPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].lower()
+        user = User.objects.filter(email=email).first()
+        if user:
+            raw = secrets.token_hex(32)
+            token_hash = hashlib.sha256(raw.encode()).hexdigest()
+            user.password_reset_token_hash = token_hash
+            user.password_reset_expires_at = timezone.now() + timedelta(hours=1)
+            user.save(update_fields=["password_reset_token_hash", "password_reset_expires_at"])
+            link = f"{settings.WEB_PUBLIC_URL}/reset-password?token={raw}"
+            send_mail(
+                "Restablecer contrasena - Manicuba",
+                f"Para restablecer tu contrasena, abre este enlace (vence en 1h):\n\n{link}",
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=True,
+            )
+            log_action(
+                tenant=user.tenant,
+                user=user,
+                action="REQUEST_PASSWORD_RESET",
+                entity="User",
+                entity_id=str(user.id),
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        raw = serializer.validated_data["token"]
+        token_hash = hashlib.sha256(raw.encode()).hexdigest()
+        user = User.objects.filter(password_reset_token_hash=token_hash).first()
+        if not user or not user.password_reset_expires_at or user.password_reset_expires_at < timezone.now():
+            return Response(
+                {"detail": "Token invalido o vencido", "code": "invalid_token"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            user.set_password(serializer.validated_data["password"])
+            user.password_reset_token_hash = ""
+            user.password_reset_expires_at = None
+            user.save()
+        log_action(
+            tenant=user.tenant,
+            user=user,
+            action="RESET_PASSWORD",
+            entity="User",
+            entity_id=str(user.id),
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
