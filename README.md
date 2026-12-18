@@ -135,8 +135,21 @@ personalizar manifest por tenant).
 cd server && pytest
 ```
 
-Suite incluida: `test_phone` (normalizacion E.164 cubana) y `test_slot_calculator`
-(reglas de reserva al aceptar). Mas tests se agregan segun se estabilicen los flujos.
+Suite incluida: `test_phone` (normalizacion E.164 cubana), `test_slot_calculator`
+(reglas de reserva al aceptar), `test_notifications_defaults` (catalogo de eventos).
+
+## Capacidad y rendimiento
+
+Para dimensionar tu VPS y saber cuantas manicuris + clientas concurrentes aguanta,
+ver [`docs/CAPACITY.md`](docs/CAPACITY.md) — incluye tabla de sizing por tier,
+puntos de saturacion esperados (Postgres metadata, workers, WS) y recomendaciones
+de tuning.
+
+Para medir **tu** maquina:
+- `GET /api/health/detailed/` devuelve metricas en vivo (DB connections, Redis
+  latency, Celery queue, loadavg, RSS).
+- `loadtest/locustfile.py` simula carga realista (90 % clientas pidiendo
+  cotizacion, 10 % manicuris en dashboard); ver `loadtest/README.md`.
 
 ## Despliegue en VPS ("mismo stack Brasender")
 
