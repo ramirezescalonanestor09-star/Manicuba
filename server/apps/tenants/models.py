@@ -21,6 +21,17 @@ class Currency(models.TextChoices):
     USD = "USD", "USD"
 
 
+class BrandTheme(models.TextChoices):
+    """Paletas de marca para la app de la clienta (los colores viven en web/lib/brand.ts)."""
+
+    ROSA = "rosa", "Rosa"
+    TURQUESA = "turquesa", "Turquesa"
+    CORAL = "coral", "Coral"
+    VIOLETA = "violeta", "Violeta"
+    ESMERALDA = "esmeralda", "Esmeralda"
+    VINO = "vino", "Vino"
+
+
 class Tenant(TenantMixin):
     # schema_name viene de TenantMixin; aqui lo sincronizamos con slug.
     slug = models.SlugField(max_length=40, unique=True)
@@ -32,6 +43,9 @@ class Tenant(TenantMixin):
     timezone = models.CharField(max_length=60, default="America/Havana")
     locale = models.CharField(max_length=10, default="es-CU")
     bio = models.TextField(blank=True)
+    brand_theme = models.CharField(
+        max_length=20, choices=BrandTheme.choices, default=BrandTheme.ROSA
+    )
     cover_image = models.ImageField(upload_to="covers/", blank=True, null=True)
     loyalty_every = models.PositiveIntegerField(default=10)
     loyalty_discount = models.PositiveIntegerField(default=10)

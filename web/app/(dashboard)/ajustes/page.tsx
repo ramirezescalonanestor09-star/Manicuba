@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BRAND_THEMES, hex } from '@/lib/brand';
 import { api } from '@/lib/api';
 import { Notifications, ensurePushSubscribed, unsubscribePush } from '@/lib/notifications';
 import { useToast } from '@/components/Toast';
@@ -11,6 +12,7 @@ interface Tenant {
   businessName: string;
   ownerName: string;
   bio: string | null;
+  brandTheme: string;
   defaultCurrency: 'CUP' | 'MLC' | 'USD';
   loyaltyEvery: number;
   loyaltyDiscount: number;
@@ -41,6 +43,7 @@ export default function AjustesPage() {
         businessName: tenant.businessName,
         ownerName: tenant.ownerName,
         bio: tenant.bio ?? '',
+        brandTheme: tenant.brandTheme,
         defaultCurrency: tenant.defaultCurrency,
         loyaltyEvery: tenant.loyaltyEvery,
         loyaltyDiscount: tenant.loyaltyDiscount,
@@ -80,6 +83,37 @@ export default function AjustesPage() {
             value={tenant.bio ?? ''}
             onChange={(e) => update('bio', e.target.value)}
           />
+        </div>
+        <div className="sm:col-span-2">
+          <p className="label">Color de tu app</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {BRAND_THEMES.map((t) => {
+              const active = (tenant.brandTheme || 'rosa') === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => update('brandTheme', t.key)}
+                  className={
+                    'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition ' +
+                    (active ? 'border-primary bg-primary-soft' : 'border-border bg-surface')
+                  }
+                >
+                  <span
+                    className="h-5 w-5 rounded-full"
+                    style={{
+                      background: `linear-gradient(135deg, ${hex(t.primary)}, ${hex(t.accent)})`,
+                    }}
+                  />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-fg-muted">
+            Es el color del icono y de la pagina que ven tus clientas al guardar tu app.
+          </p>
         </div>
         <div>
           <label className="label">Moneda por defecto</label>

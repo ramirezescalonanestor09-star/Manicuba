@@ -114,6 +114,7 @@ class PublicTenantSerializer(serializers.Serializer):
     businessName = serializers.CharField(source="business_name")
     ownerName = serializers.CharField(source="owner_name")
     bio = serializers.CharField(allow_blank=True)
+    brandTheme = serializers.CharField(source="brand_theme")
     defaultCurrency = serializers.CharField(source="default_currency")
     availableNowUntil = serializers.DateTimeField(source="available_now_until", allow_null=True)
     availableNowNote = serializers.CharField(source="available_now_note", allow_blank=True)

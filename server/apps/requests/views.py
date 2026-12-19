@@ -199,6 +199,7 @@ class PublicRequestView(APIView):
         data["tenant"] = {
             "businessName": tenant.business_name, "ownerName": tenant.owner_name,
             "phoneE164": tenant.phone_e164, "slug": tenant.slug,
+            "brandTheme": tenant.brand_theme,
         }
         thread = getattr(req, "thread", None) or MessageThread.objects.filter(request=req).first()
         data["thread"] = {"id": thread.id, "publicToken": thread.public_token} if thread else None

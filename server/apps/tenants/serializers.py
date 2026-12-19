@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from .models import Tenant
+from .models import BrandTheme, Tenant
 
 
 class TenantSerializer(serializers.ModelSerializer):
@@ -20,6 +20,9 @@ class TenantSerializer(serializers.ModelSerializer):
     availableNowUntil = serializers.DateTimeField(source="available_now_until", read_only=True)
     availableNowNote = serializers.CharField(source="available_now_note", read_only=True)
     phoneE164 = serializers.CharField(source="phone_e164", read_only=True)
+    brandTheme = serializers.ChoiceField(
+        source="brand_theme", choices=BrandTheme.choices, required=False
+    )
 
     class Meta:
         model = Tenant
@@ -27,6 +30,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "id", "slug", "businessName", "ownerName", "phoneE164", "email", "bio",
             "defaultCurrency", "timezone", "loyaltyEvery", "loyaltyDiscount",
             "ratesCupPerUsd", "ratesMlcPerUsd", "availableNowUntil", "availableNowNote",
+            "brandTheme",
         )
         read_only_fields = ("id", "slug", "email")
 

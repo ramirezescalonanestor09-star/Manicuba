@@ -2,35 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Clock, Sparkles, Zap } from 'lucide-react';
 
-import { API_URL } from '@/lib/api';
+import { getPublicTenant } from '@/lib/public-tenant';
+import { InstallSalonApp } from '@/components/InstallSalonApp';
 import { ThemeToggle } from '@/components/ThemeToggle';
-
-interface TenantPublic {
-  slug: string;
-  businessName: string;
-  ownerName: string;
-  bio: string | null;
-  defaultCurrency: 'CUP' | 'MLC' | 'USD';
-  availableNowUntil: string | null;
-  availableNowNote: string | null;
-  services: Array<{
-    id: string;
-    name: string;
-    description: string | null;
-    durationMin: number;
-    priceCUP: number | null;
-    priceMLC: number | null;
-    priceUSD: number | null;
-    coverImage: string | null;
-  }>;
-  galleryItems: Array<{ id: string; storageKey: string; caption: string | null }>;
-}
-
-async function getTenant(slug: string): Promise<TenantPublic | null> {
-  const res = await fetch(`${API_URL}/api/public/tenants/${slug}`, { cache: 'no-store' });
-  if (!res.ok) return null;
-  return res.json();
-}
 
 export default async function PublicTenantPage({
   params,
@@ -38,7 +12,7 @@ export default async function PublicTenantPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tenant = await getTenant(slug);
+  const tenant = await getPublicTenant(slug);
   if (!tenant) notFound();
 
   const isAvailableNow =
@@ -48,11 +22,11 @@ export default async function PublicTenantPage({
     <div>
       <header className="sticky top-0 z-30 glass">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-2xl bg-gradient-to-br from-primary to-accent text-white">
-              <Sparkles size={16} />
+          <Link href={`/m/${tenant.slug}`} className="flex min-w-0 items-center gap-2">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-primary to-accent text-sm font-bold text-white">
+              {tenant.businessName.slice(0, 1).toUpperCase()}
             </span>
-            <span className="font-bold">Manicuba</span>
+            <span className="truncate font-bold">{tenant.businessName}</span>
           </Link>
           <ThemeToggle />
         </div>
@@ -87,6 +61,8 @@ export default async function PublicTenantPage({
             Pedir cotizacion
             <Sparkles size={16} />
           </Link>
+
+          <InstallSalonApp businessName={tenant.businessName} />
         </section>
 
         {tenant.services.length > 0 && (

@@ -1,3 +1,6 @@
+import type { Metadata, Viewport } from 'next';
+import { BrandStyle } from '@/components/BrandStyle';
+import { salonAppMetadata, salonThemeColor } from '@/lib/public-tenant';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -22,7 +25,13 @@ interface PublicRequest {
   status: string;
   description: string;
   requestedSlot: string | null;
-  tenant: { businessName: string; ownerName: string; phoneE164: string; slug: string };
+  tenant: {
+    businessName: string;
+    ownerName: string;
+    phoneE164: string;
+    slug: string;
+    brandTheme: string;
+  };
   client: { fullName: string; phoneE164: string; email: string | null };
   images: Array<{ id: string; storageKey: string }>;
   quote: {
@@ -51,6 +60,21 @@ const STATUS: Record<string, { label: string; chip: string }> = {
   EXPIRED: { label: 'Vencida', chip: 'chip' },
 };
 
+type PageProps = { params: Promise<{ token: string }> };
+
+// La pagina de la cotizacion tambien pertenece a la app del salon.
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { token } = await params;
+  const request = await getRequest(token);
+  return request ? salonAppMetadata(request.tenant) : {};
+}
+
+export async function generateViewport({ params }: PageProps): Promise<Viewport> {
+  const { token } = await params;
+  const request = await getRequest(token);
+  return request ? { themeColor: salonThemeColor(request.tenant.brandTheme) } : {};
+}
+
 export default async function PublicRequestPage({
   params,
 }: {
@@ -64,6 +88,7 @@ export default async function PublicRequestPage({
 
   return (
     <div>
+      <BrandStyle theme={request.tenant.brandTheme} />
       <header className="sticky top-0 z-30 glass">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Link

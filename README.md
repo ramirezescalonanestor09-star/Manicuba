@@ -95,6 +95,16 @@ de inicio" y abre en pantalla completa.
 - **Compartir portafolio**: boton Compartir que entrega la foto en JPEG al menu del
   telefono (WhatsApp, Instagram...); en computadora descarga la foto y copia el texto.
 
+### App de la clienta (marca del salon)
+
+La pagina publica `/m/<slug>` se instala como la app de ese salon, no como Manicuba:
+
+- `GET /m/<slug>/manifest.webmanifest`: nombre del salon, `start_url` a su pagina y su color.
+- `GET /m/<slug>/icon/{192,512,180,maskable}`: icono con la inicial del salon sobre su paleta.
+- La manicuri elige la paleta en Ajustes ("Color de tu app"; campo `Tenant.brand_theme`,
+  paletas en `web/lib/brand.ts`). El panel de la manicuri conserva los colores de Manicuba.
+- La pagina invita a la clienta a guardarla: boton de instalar en Android y pasos en iPhone.
+
 ## Sistema de notificaciones
 
 Cobertura de eventos:
