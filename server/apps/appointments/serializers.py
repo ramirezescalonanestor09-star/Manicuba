@@ -62,3 +62,5 @@ class PaymentSerializer(serializers.Serializer):
     currency = serializers.ChoiceField(choices=Currency.choices)
     paymentMethod = serializers.ChoiceField(choices=PaymentMethod.choices)
     paidAt = serializers.DateTimeField(required=False)
+    # La cola sin conexion lo envia en true: si la cita ya tiene pago, no lo pisa.
+    ifUnpaid = serializers.BooleanField(required=False, default=False)

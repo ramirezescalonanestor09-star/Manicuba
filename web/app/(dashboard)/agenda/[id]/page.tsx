@@ -15,7 +15,8 @@ import {
   X,
 } from 'lucide-react';
 
-import { api } from '@/lib/api';
+import { api, apiQueued } from '@/lib/api';
+import { useOutbox, useReloadOnReconnect } from '@/components/SyncStatus';
 import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
 import { fmtDateTime, fmtTime, statusLabel } from '@/lib/format';
@@ -70,10 +71,24 @@ export default function AppointmentDetail() {
   useEffect(() => {
     load().catch(() => {});
   }, [params.id]);
+  useReloadOnReconnect(() => {
+    load().catch(() => {});
+  });
+  const unsent = useOutbox(`appointment:${params.id}`);
+  const QUEUED_MSG = 'Sin conexion: quedo guardado en el telefono y se enviara solo.';
 
   async function setStatus(status: string) {
     try {
-      await api(`/appointments/${params.id}`, { method: 'PATCH', json: { status } });
+      const res = await apiQueued(`/appointments/${params.id}/status`, {
+        method: 'PATCH',
+        json: { status },
+        label: `${statusLabel(status)} · cita de ${data?.client.fullName ?? ''}`,
+        ref: `appointment:${params.id}`,
+      });
+      if (res.queued) {
+        toast.show(QUEUED_MSG);
+        return;
+      }
       toast.success('Estado actualizado');
       load();
     } catch (err) {
@@ -84,16 +99,30 @@ export default function AppointmentDetail() {
   async function submitPayment(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const json = {
+      amountPaid: Number(pay.amountPaid),
+      tipAmount: pay.tipAmount ? Number(pay.tipAmount) : undefined,
+      currency: pay.currency,
+      paymentMethod: pay.paymentMethod,
+    };
     try {
-      await api(`/appointments/${params.id}/payment`, {
-        method: 'PATCH',
-        json: {
-          amountPaid: Number(pay.amountPaid),
-          tipAmount: pay.tipAmount ? Number(pay.tipAmount) : undefined,
-          currency: pay.currency,
-          paymentMethod: pay.paymentMethod,
-        },
-      });
+      if (data?.paidAt) {
+        // Corregir un pago ya registrado exige conexion: sin senal solo se agregan pagos.
+        await api(`/appointments/${params.id}/payment`, { method: 'PATCH', json });
+      } else {
+        const res = await apiQueued(`/appointments/${params.id}/payment`, {
+          method: 'PATCH',
+          json,
+          // Si se envia mas tarde: conserva la hora real del cobro y no pisa otro pago.
+          offlineJson: { ...json, ifUnpaid: true, paidAt: new Date().toISOString() },
+          label: `Pago ${json.amountPaid} ${json.currency} · ${data?.client.fullName ?? ''}`,
+          ref: `appointment:${params.id}`,
+        });
+        if (res.queued) {
+          toast.show(QUEUED_MSG);
+          return;
+        }
+      }
       toast.success('Pago registrado');
       router.push('/caja');
     } catch (err) {
@@ -121,8 +150,13 @@ export default function AppointmentDetail() {
 
       <header>
         <span className={STATUS_CHIP[data.status] ?? 'chip'}>{statusLabel(data.status)}</span>
+        {unsent.some((i) => i.status === 'pending') && (
+          <span className="chip-warning ml-2">Pendiente de enviar</span>
+        )}
         <h1 className="mt-3 font-display text-3xl font-bold tracking-tight">
-          {data.client.fullName}
+          <Link href={`/clientas/${data.client.id}`} className="hover:text-primary">
+            {data.client.fullName}
+          </Link>
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-soft">
           <span className="inline-flex items-center gap-1.5">

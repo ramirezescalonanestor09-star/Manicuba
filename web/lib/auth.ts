@@ -1,5 +1,7 @@
 'use client';
 
+import { clearCache, outboxClear } from './offline-store';
+
 const ACCESS = 'manicuba.accessToken';
 const REFRESH = 'manicuba.refreshToken';
 const TENANT = 'manicuba.tenant';
@@ -43,4 +45,7 @@ export function clearSession() {
   window.localStorage.removeItem(REFRESH);
   window.localStorage.removeItem(TENANT);
   window.localStorage.removeItem(USER);
+  // Los datos guardados para uso sin conexion son de esta sesion.
+  clearCache();
+  outboxClear();
 }

@@ -1,3 +1,17 @@
+import {
+  cacheGet,
+  cachePut,
+  clearCache,
+  emitSynced,
+  newKey,
+  noteOffline,
+  noteOnline,
+  outboxAdd,
+  outboxList,
+  outboxRemove,
+  outboxUpdate,
+} from './offline-store';
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
@@ -5,7 +19,19 @@ interface ApiOptions extends RequestInit {
   auth?: boolean;
   json?: unknown;
   _retry?: boolean;
+  _replay?: boolean;
 }
+
+interface QueueOptions extends ApiOptions {
+  /** Texto que vera la manicuri en "pendientes de enviar". */
+  label: string;
+  /** A que pertenece el cambio, p. ej. "appointment:12". */
+  ref?: string;
+  /** Cuerpo alternativo para el reenvio (p. ej. un pago con ifUnpaid). */
+  offlineJson?: unknown;
+}
+
+export type Queued<T> = { queued: false; data: T } | { queued: true };
 
 const ACCESS = 'manicuba.accessToken';
 const REFRESH = 'manicuba.refreshToken';
@@ -57,6 +83,13 @@ export class ApiError extends Error {
 function extractMessage(text: string, status: number): string {
   try {
     const parsed = JSON.parse(text);
+    // Formato de Django/DRF: {detail, code, errors?: {campo: [mensajes]}}.
+    if (parsed.errors && typeof parsed.errors === 'object') {
+      const first = Object.values(parsed.errors as Record<string, unknown>)[0];
+      const msg = Array.isArray(first) ? first[0] : first;
+      if (typeof msg === 'string') return msg;
+    }
+    if (typeof parsed.detail === 'string') return parsed.detail;
     if (typeof parsed.message === 'string') return parsed.message;
     if (parsed.message?.message) return parsed.message.message;
     if (Array.isArray(parsed.message)) return parsed.message.join(', ');
@@ -84,12 +117,36 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
   }
   if (opts.json !== undefined) headers.set('Content-Type', 'application/json');
 
-  const res = await fetch(`${API_URL}/api${withSlash(path)}`, {
-    ...opts,
-    headers,
-    body: opts.json !== undefined ? JSON.stringify(opts.json) : opts.body,
-    cache: 'no-store',
-  });
+  const isBrowser = typeof window !== 'undefined';
+  const method = (opts.method || 'GET').toUpperCase();
+  // Las lecturas del panel se guardan en el telefono para poder verlas sin senal.
+  const keepCopy = isBrowser && method === 'GET' && opts.auth !== false;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api${withSlash(path)}`, {
+      ...opts,
+      headers,
+      body: opts.json !== undefined ? JSON.stringify(opts.json) : opts.body,
+      cache: 'no-store',
+    });
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+    if (keepCopy) {
+      const saved = cacheGet<T>(path);
+      noteOffline(saved ? saved.t : null);
+      if (saved) return saved.data;
+    } else if (isBrowser) {
+      noteOffline(null);
+    }
+    throw new ApiError(0, 'Sin conexion. Revisa la senal e intenta de nuevo.');
+  }
+  if (isBrowser) {
+    noteOnline();
+    if (!opts._replay && outboxList().some((i) => i.status === 'pending')) {
+      void flushOutbox();
+    }
+  }
 
   if (res.status === 401 && opts.auth !== false && !opts._retry) {
     const fresh = await refreshAccessToken();
@@ -99,6 +156,7 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
       window.localStorage.removeItem(REFRESH);
       window.localStorage.removeItem('manicuba.tenant');
       window.localStorage.removeItem('manicuba.user');
+      clearCache();
       const isPublic =
         window.location.pathname === '/' ||
         window.location.pathname.startsWith('/m/') ||
@@ -116,7 +174,9 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
     throw new ApiError(res.status, extractMessage(text, res.status), text);
   }
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  const data = (await res.json()) as T;
+  if (keepCopy) cachePut(path, data);
+  return data;
 }
 
 export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Promise<T> {
@@ -128,4 +188,74 @@ export async function publicApi<T = unknown>(
   opts: ApiOptions = {},
 ): Promise<T> {
   return rawFetch<T>(path, { ...opts, auth: false });
+}
+
+/**
+ * Cambio que no debe perderse si no hay senal: se intenta enviar y, si la red
+ * falla, queda guardado en el telefono y se envia solo cuando vuelve. Lleva un
+ * codigo unico para que el servidor nunca lo aplique dos veces.
+ */
+export async function apiQueued<T = unknown>(path: string, opts: QueueOptions): Promise<Queued<T>> {
+  const { label, ref, offlineJson, ...rest } = opts;
+  const key = newKey();
+  const headers = new Headers(rest.headers);
+  headers.set('Idempotency-Key', key);
+  try {
+    const data = await rawFetch<T>(path, { ...rest, headers });
+    return { queued: false, data };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 0) {
+      outboxAdd({
+        key,
+        path,
+        method: (rest.method || 'POST').toUpperCase(),
+        json: offlineJson ?? rest.json,
+        label,
+        ref,
+        createdAt: Date.now(),
+        status: 'pending',
+      });
+      return { queued: true };
+    }
+    throw err;
+  }
+}
+
+let flushing: Promise<number> | null = null;
+
+/** Envia en orden lo pendiente. Devuelve cuantos cambios llegaron al servidor. */
+export function flushOutbox(): Promise<number> {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    let sent = 0;
+    try {
+      for (const item of outboxList()) {
+        if (item.status !== 'pending') continue;
+        try {
+          await rawFetch(item.path, {
+            method: item.method,
+            json: item.json,
+            headers: { 'Idempotency-Key': item.key },
+            _replay: true,
+          });
+          outboxRemove(item.key);
+          sent += 1;
+        } catch (err) {
+          const status = err instanceof ApiError ? err.status : 0;
+          // Sin red, sesion vencida o servidor caido: se reintenta mas tarde.
+          if (status === 0 || status === 401 || status >= 500) break;
+          // El servidor lo rechazo (p. ej. la cita ya tenia pago): que lo revise ella.
+          outboxUpdate(item.key, {
+            status: 'failed',
+            error: err instanceof Error ? err.message : 'No se pudo enviar',
+          });
+        }
+      }
+    } finally {
+      flushing = null;
+    }
+    if (sent > 0) emitSynced();
+    return sent;
+  })();
+  return flushing;
 }

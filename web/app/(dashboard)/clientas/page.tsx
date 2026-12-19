@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { CardSkeleton, EmptyState } from '@/components/UI';
@@ -107,7 +108,11 @@ export default function ClientasPage() {
           />
         )}
         {items?.map((c) => (
-          <div key={c.id} className="card flex items-center justify-between">
+          <Link
+            key={c.id}
+            href={`/clientas/${c.id}`}
+            className="card card-hover flex items-center justify-between"
+          >
             <div>
               <p className="font-semibold text-fg">{c.fullName}</p>
               <p className="text-sm text-fg-soft">
@@ -126,7 +131,7 @@ export default function ClientasPage() {
               {c.loyaltyPoints >= 10 ? '★ ' : ''}
               {c.loyaltyPoints} pts
             </span>
-          </div>
+          </Link>
         ))}
       </div>
     </div>

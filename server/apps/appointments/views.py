@@ -58,11 +58,46 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             metadata={"changes": list(serializer.validated_data.keys())},
         )
 
+    @action(detail=True, methods=["patch"], url_path="status")
+    def set_status(self, request, pk=None):
+        """Confirmar, cancelar o marcar que no vino. Completar se hace al cobrar."""
+        appt = self.get_object()
+        new = request.data.get("status")
+        allowed = {
+            AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED,
+            AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW,
+        }
+        if new not in allowed:
+            return Response(
+                {"detail": "Estado no valido", "code": "invalid_status"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if appt.paid_at:
+            return Response(
+                {"detail": "La cita ya esta cobrada; no se puede cambiar su estado",
+                 "code": "already_paid"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        appt.status = new
+        appt.save()
+        log_action(
+            tenant=connection.tenant, user=request.user,
+            action="STATUS", entity="Appointment", entity_id=appt.id,
+            metadata={"status": new},
+        )
+        return Response(AppointmentSerializer(appt).data)
+
     @action(detail=True, methods=["patch"])
     def payment(self, request, pk=None):
         appt = self.get_object()
         s = PaymentSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        if s.validated_data.get("ifUnpaid") and appt.paid_at:
+            return Response(
+                {"detail": "Esta cita ya tenia un pago registrado", "code": "already_paid"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        already_paid = appt.paid_at is not None
         appt.amount_paid = s.validated_data["amountPaid"]
         appt.tip_amount = s.validated_data.get("tipAmount") or 0
         appt.currency = s.validated_data["currency"]
@@ -71,8 +106,9 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         appt.status = AppointmentStatus.COMPLETED
         appt.save()
         # Incrementa loyalty points.
-        appt.client.loyalty_points = (appt.client.loyalty_points or 0) + 1
-        appt.client.save(update_fields=["loyalty_points"])
+        if not already_paid:
+            appt.client.loyalty_points = (appt.client.loyalty_points or 0) + 1
+            appt.client.save(update_fields=["loyalty_points"])
         log_action(
             tenant=connection.tenant, user=request.user,
             action="PAY", entity="Appointment", entity_id=appt.id,

@@ -76,6 +76,25 @@ worker que cachea el shell + fotos (`cache-first` en `/files/*`,
 `stale-while-revalidate` en el shell). En iOS: Safari → Compartir → "Añadir a pantalla
 de inicio" y abre en pantalla completa.
 
+### Lo que hace la app instalada
+
+- **Iconos y atajos**: iconos reales (192, 512, maskable, Apple) y atajos al mantener
+  presionado el icono: Nueva cita, Solicitudes, Agenda de hoy (Android; iOS no los soporta).
+- **Aviso de version nueva**: el service worker se registra como `/sw.js?v=<build>`.
+  Tras un despliegue aparece "Hay una version nueva" y al aceptar se recarga. Fija
+  `BUILD_ID` al construir (p. ej. el hash del commit); si no, se usa la hora del build.
+- **Datos sin conexion**: cada lectura del panel se guarda en el telefono
+  (`web/lib/offline-store.ts`). Sin senal se muestra lo guardado con el aviso
+  "Sin conexion · actualizado hace X". Las citas vistas en la agenda se pueden abrir sin red.
+- **Bandeja de salida**: pagos, gastos, cambios de estado y citas nuevas hechos sin senal
+  quedan "pendientes de enviar" y salen solos al volver la conexion. Cada cambio lleva un
+  `Idempotency-Key` (`server/apps/sync`), asi un reenvio nunca se aplica dos veces. Los pagos
+  sin conexion solo agregan (`ifUnpaid`): si la cita ya tenia pago, el servidor responde 409
+  y la app lo deja en "No se pudo guardar" para que la manicuri lo revise.
+- **Globo en el icono** con las notificaciones sin leer (Badging API; tambien desde el push).
+- **Compartir portafolio**: boton Compartir que entrega la foto en JPEG al menu del
+  telefono (WhatsApp, Instagram...); en computadora descarga la foto y copia el texto.
+
 ## Sistema de notificaciones
 
 Cobertura de eventos:

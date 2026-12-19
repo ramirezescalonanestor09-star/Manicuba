@@ -21,6 +21,8 @@ import {
 import { clearSession, loadSession, type Session } from '@/lib/auth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationBell, usePushPermissionBanner } from '@/components/NotificationBell';
+import { SyncStatus } from '@/components/SyncStatus';
+import { outboxList } from '@/lib/offline-store';
 
 const NAV = [
   { href: '/dashboard', label: 'Inicio', icon: Home },
@@ -68,6 +70,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   function logout() {
+    const unsent = outboxList().length;
+    if (
+      unsent > 0 &&
+      !window.confirm(
+        `Tienes ${unsent} cambio(s) guardados en el telefono que aun no se enviaron. Si sales ahora se pierden. ¿Salir de todos modos?`,
+      )
+    ) {
+      return;
+    }
     clearSession();
     router.replace('/login');
   }
@@ -108,6 +119,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </header>
 
+      <SyncStatus />
       <PushBanner />
 
       <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6 md:px-6">

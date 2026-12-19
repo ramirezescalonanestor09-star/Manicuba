@@ -76,6 +76,16 @@ export function NotificationBell() {
     };
   }, []);
 
+  // Globo con el numero de pendientes sobre el icono de la app instalada.
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (!nav.setAppBadge || !nav.clearAppBadge) return;
+    (count > 0 ? nav.setAppBadge(count) : nav.clearAppBadge()).catch(() => undefined);
+  }, [count]);
+
   useEffect(() => {
     if (!open) return;
     function onClick(ev: MouseEvent) {

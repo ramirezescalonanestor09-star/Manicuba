@@ -134,6 +134,9 @@ def dispatch_delivery(delivery_id: int, schema_name: str) -> None:
                     "url": event.link or "/",
                     "eventType": event.event_type,
                     "data": event.data,
+                    "badge": event.__class__.objects.filter(
+                        recipient_user=user, read_at__isnull=True
+                    ).count(),
                 }
                 last_err = None
                 for sub in subs:

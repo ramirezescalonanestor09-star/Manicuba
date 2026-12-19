@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { useReloadOnReconnect } from '@/components/SyncStatus';
 import { api } from '@/lib/api';
 import { WeekCalendar } from '@/components/WeekCalendar';
 import { fmtDateTime, fmtTime, statusLabel } from '@/lib/format';
@@ -40,14 +41,20 @@ export default function AgendaPage() {
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeek(new Date()));
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
 
-  useEffect(() => {
+  function load() {
     const from = new Date(weekStart);
     const to = new Date(weekStart);
     to.setDate(to.getDate() + 7);
     api<Appt[]>(`/appointments?from=${from.toISOString()}&to=${to.toISOString()}`)
-      .then(setItems)
+      .then((list) => {
+        setItems(list);
+        // Deja guardado el detalle de cada cita: asi se puede abrir y cobrar sin senal.
+        list.forEach((a) => api(`/appointments/${a.id}`).catch(() => undefined));
+      })
       .catch(() => {});
-  }, [weekStart]);
+  }
+  useEffect(load, [weekStart]);
+  useReloadOnReconnect(load);
 
   const list = useMemo(
     () => [...items].sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()),
@@ -74,7 +81,7 @@ export default function AgendaPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl font-bold">Agenda</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button className="btn-icon" aria-label="Semana anterior" onClick={() => shift(-7)}>
             <ChevronLeft size={18} />
           </button>
@@ -85,7 +92,7 @@ export default function AgendaPage() {
             <ChevronRight size={18} />
           </button>
           <button
-            className="btn-primary px-3 text-sm"
+            className="btn-ghost px-3 text-sm"
             onClick={() => {
               setWeekStart(startOfWeek(new Date()));
               setSelectedDay(null);
@@ -93,6 +100,9 @@ export default function AgendaPage() {
           >
             Hoy
           </button>
+          <Link href="/agenda/nueva" className="btn-primary whitespace-nowrap px-3 text-sm">
+            <Plus size={16} /> Nueva cita
+          </Link>
         </div>
       </header>
 
@@ -149,7 +159,7 @@ export default function AgendaPage() {
           </p>
         )}
         {visible.map((a) => (
-          <Link key={a.id} href={`/agenda/${a.id}`} className="card card-hover">
+          <Link key={a.id} href={`/agenda/${a.id}`} prefetch className="card card-hover">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate font-semibold">{a.client.fullName}</p>
               <span className={(STATUS_CHIP[a.status] ?? 'chip') + ' shrink-0'}>

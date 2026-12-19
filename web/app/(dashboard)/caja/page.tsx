@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, apiQueued } from '@/lib/api';
+import { useToast } from '@/components/Toast';
+import { useReloadOnReconnect } from '@/components/SyncStatus';
 import { fmtDate } from '@/lib/format';
 
 interface Expense {
@@ -43,6 +45,11 @@ export default function CajaPage() {
     description: '',
   });
 
+  const toast = useToast();
+  useReloadOnReconnect(() => {
+    load().catch(() => {});
+  });
+
   async function load() {
     const fromIso = new Date(from).toISOString();
     const toIso = new Date(to + 'T23:59:59').toISOString();
@@ -60,17 +67,29 @@ export default function CajaPage() {
 
   async function addExpense(e: React.FormEvent) {
     e.preventDefault();
-    await api('/cash/expenses', {
-      method: 'POST',
-      json: {
-        amount: Number(form.amount),
-        currency: form.currency,
-        category: form.category || undefined,
-        description: form.description || undefined,
-      },
-    });
-    setForm({ amount: '', currency: 'CUP', category: '', description: '' });
-    load();
+    try {
+      const res = await apiQueued('/cash/expenses', {
+        method: 'POST',
+        json: {
+          amount: Number(form.amount),
+          currency: form.currency,
+          category: form.category || undefined,
+          description: form.description || undefined,
+          // Fecha real del gasto aunque se envie mas tarde.
+          date: new Date().toISOString(),
+        },
+        label: `Gasto ${form.amount} ${form.currency}${form.category ? ' · ' + form.category : ''}`,
+      });
+      setForm({ amount: '', currency: 'CUP', category: '', description: '' });
+      if (res.queued) {
+        toast.show('Sin conexion: el gasto quedo guardado en el telefono y se enviara solo.');
+        return;
+      }
+      toast.success('Gasto registrado');
+      load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar el gasto');
+    }
   }
 
   async function remove(id: string) {
