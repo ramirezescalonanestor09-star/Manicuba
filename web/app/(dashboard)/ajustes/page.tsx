@@ -21,6 +21,16 @@ interface Tenant {
   loyaltyDiscount: number;
   ratesCupPerUsd: number | null;
   ratesMlcPerUsd: number | null;
+  subscription: {
+    status: 'trial' | 'active' | 'expired';
+    paidUntil: string | null;
+    daysLeft: number;
+    priceUsd: string | null;
+    referralCode: string | null;
+    bonusDays: number;
+    invited: number;
+    rewarded: number;
+  };
 }
 
 export default function AjustesPage() {
@@ -223,10 +233,73 @@ export default function AjustesPage() {
         {saving ? 'Guardando...' : 'Guardar'}
       </button>
 
+      <SubscriptionCard sub={tenant.subscription} salon={tenant.businessName} />
       <CareTipsSection />
       <BackupCard />
       <NotificationsSection />
     </div>
+  );
+}
+
+function SubscriptionCard({ sub, salon }: { sub: Tenant['subscription']; salon: string }) {
+  const toast = useToast();
+  if (!sub) return null;
+  const link = sub.referralCode ? `${window.location.origin}/registro?ref=${sub.referralCode}` : '';
+  const message = `Uso Manicuba para llevar mis citas y clientas de ${salon}. Pruebala un mes gratis: ${link}`;
+  const until = sub.paidUntil
+    ? new Date(sub.paidUntil).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null;
+  const label =
+    sub.status === 'trial' ? 'Mes de prueba' : sub.status === 'active' ? 'Activa' : 'Vencida';
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success('Enlace copiado');
+    } catch {
+      toast.error('No se pudo copiar');
+    }
+  }
+
+  return (
+    <section className="card mt-6 space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Tu suscripcion</h2>
+        <span className={sub.status === 'expired' ? 'chip border-red-500/40 text-red-600' : 'chip-primary'}>
+          {label}
+        </span>
+      </div>
+      <p className="text-sm text-fg-soft">
+        {sub.status === 'expired'
+          ? `Vencio${until ? ` el ${until}` : ''}. Escribenos para renovarla.`
+          : `Te quedan ${sub.daysLeft} dias, hasta el ${until}.`}
+        {sub.priceUsd ? ` Precio: ${sub.priceUsd} USD al mes.` : ''}
+      </p>
+      {link && (
+        <div className="rounded-2xl bg-primary-soft/60 p-4">
+          <p className="font-semibold">Invita a otra manicuri y gana un mes gratis</p>
+          <p className="mt-1 text-sm text-fg-soft">
+            Ella empieza con su mes de prueba. Cuando haga su primer pago, tu ganas {sub.bonusDays}{' '}
+            dias. Has invitado a {sub.invited}
+            {sub.rewarded > 0 ? ` y ya ganaste ${sub.rewarded * sub.bonusDays} dias` : ''}.
+          </p>
+          <p className="mt-3 break-all rounded-xl bg-surface px-3 py-2 text-xs text-fg-soft">{link}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              className="btn-primary text-sm"
+              href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Enviar por WhatsApp
+            </a>
+            <button className="btn-ghost text-sm" onClick={copy}>
+              Copiar enlace
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

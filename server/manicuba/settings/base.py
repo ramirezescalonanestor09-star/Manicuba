@@ -293,3 +293,6 @@ SMS_CUBACEL_API_KEY = os.environ.get("SMS_CUBACEL_API_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_CLAIM_EMAIL = os.environ.get("VAPID_CLAIM_EMAIL", "support@manicuba.app")
+
+# Precio mensual de la suscripcion en USD (solo informativo en el panel; vacio = no se muestra).
+SUBSCRIPTION_PRICE_USD = env("SUBSCRIPTION_PRICE_USD", "") or None

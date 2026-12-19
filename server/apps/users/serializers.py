@@ -45,16 +45,18 @@ def _session_payload(user: User, access: str, refresh: str) -> dict:
 
 
 class RegisterSerializer(serializers.Serializer):
-    business_name = serializers.CharField(max_length=80, source="businessName")
-    owner_name = serializers.CharField(max_length=80, source="ownerName")
+    business_name = serializers.CharField(max_length=80)
+    owner_name = serializers.CharField(max_length=80)
     email = serializers.EmailField()
     phone = serializers.CharField(max_length=20)
     password = serializers.CharField(min_length=8, max_length=128, write_only=True)
     slug = serializers.CharField(max_length=40)
     default_currency = serializers.ChoiceField(
-        choices=Currency.choices, default=Currency.CUP, source="defaultCurrency"
+        choices=Currency.choices, default=Currency.CUP
     )
     timezone = serializers.CharField(max_length=60, default="America/Havana")
+    # Codigo de la manicuri que la invito (opcional; uno desconocido se ignora).
+    ref = serializers.CharField(max_length=16, required=False, allow_blank=True)
 
     def to_internal_value(self, data):
         # El frontend manda camelCase.
@@ -95,6 +97,9 @@ class RegisterSerializer(serializers.Serializer):
             email=validated["email"],
             default_currency=validated.get("default_currency", Currency.CUP),
             timezone=validated.get("timezone", "America/Havana"),
+            referred_by=Tenant.objects.filter(referral_code=validated["ref"]).first()
+            if validated.get("ref")
+            else None,
         )
         host = self.context.get("host", "manicuba.app")
         Domain.objects.create(domain=f"{tenant.slug}.{host}", tenant=tenant, is_primary=True)

@@ -140,6 +140,16 @@ Todo vive dentro de "Mis citas" y la portada del salon; la manicuri lo ajusta en
 Los avisos aparecen dentro de la app y como atajos de WhatsApp para la manicuri; el
 push automatico al telefono de la clienta queda para el paso siguiente (claves VAPID).
 
+## Suscripcion e "invita a otra manicuri"
+
+- Cada salon nuevo empieza con **30 dias gratis** (`Tenant.paid_until`).
+- Los pagos se anotan a mano (transferencia, efectivo): 
+  `python manage.py record_payment <slug> [--months N]` suma 30 dias por mes.
+- Cada manicuri tiene un enlace `…/registro?ref=<codigo>` (Ajustes > "Tu suscripcion").
+  Cuando la invitada hace su **primer pago**, quien la invito gana 30 dias, una sola vez.
+- `SUBSCRIPTION_PRICE_USD` (opcional, en `.env`) muestra el precio en el panel.
+- Por ahora una suscripcion vencida **no bloquea** la app: solo se muestra como "Vencida".
+
 ## Sistema de notificaciones
 
 Cobertura de eventos:

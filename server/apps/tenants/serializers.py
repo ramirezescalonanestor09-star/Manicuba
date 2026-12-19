@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from .models import BrandTheme, Tenant
+from .models import REFERRAL_BONUS_DAYS, BrandTheme, Tenant
 
 
 class TenantSerializer(serializers.ModelSerializer):
@@ -31,13 +31,31 @@ class TenantSerializer(serializers.ModelSerializer):
         source="brand_theme", choices=BrandTheme.choices, required=False
     )
 
+    subscription = serializers.SerializerMethodField()
+
+    def get_subscription(self, t: Tenant) -> dict:
+        from django.conf import settings
+        from django.utils import timezone
+
+        left = (t.paid_until - timezone.now()).days + 1 if t.paid_until else 0
+        return {
+            "status": t.subscription_status,
+            "paidUntil": t.paid_until,
+            "daysLeft": max(left, 0),
+            "priceUsd": getattr(settings, "SUBSCRIPTION_PRICE_USD", None),
+            "referralCode": t.referral_code,
+            "bonusDays": REFERRAL_BONUS_DAYS,
+            "invited": t.referrals.count(),
+            "rewarded": t.referrals.filter(referral_rewarded_at__isnull=False).count(),
+        }
+
     class Meta:
         model = Tenant
         fields = (
             "id", "slug", "businessName", "ownerName", "phoneE164", "email", "bio",
             "defaultCurrency", "timezone", "loyaltyEvery", "loyaltyDiscount",
             "ratesCupPerUsd", "ratesMlcPerUsd", "availableNowUntil", "availableNowNote",
-            "brandTheme", "retouchDays", "birthdayDiscount", "referralPoints",
+            "brandTheme", "retouchDays", "birthdayDiscount", "referralPoints", "subscription",
         )
         read_only_fields = ("id", "slug", "email")
 

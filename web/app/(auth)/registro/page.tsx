@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -20,6 +20,11 @@ export default function RegistroPage() {
     slug: '',
     defaultCurrency: 'CUP' as 'CUP' | 'MLC' | 'USD',
   });
+  // Codigo de la manicuri que la invito (llega en el enlace ?ref=...).
+  const [ref, setRef] = useState('');
+  useEffect(() => {
+    setRef(new URLSearchParams(window.location.search).get('ref') ?? '');
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -38,7 +43,7 @@ export default function RegistroPage() {
         user: { id: string; email: string; name: string; role: string };
       }>('/auth/register', {
         method: 'POST',
-        json: form,
+        json: ref ? { ...form, ref } : form,
         auth: false,
       });
       saveSession(result);
@@ -69,6 +74,12 @@ export default function RegistroPage() {
           </h1>
           <p className="mt-2 text-fg-soft">
             Tu enlace publico sera <code className="text-primary">manicuba.app/m/&lt;tu-slug&gt;</code>.
+          </p>
+
+          <p className="mt-3 rounded-2xl bg-primary-soft/60 px-4 py-3 text-sm">
+            {ref
+              ? 'Vienes invitada por otra manicuri: tu primer mes es gratis.'
+              : 'Tu primer mes es gratis, sin tarjeta.'}
           </p>
 
           <form onSubmit={onSubmit} className="card mt-6 space-y-4">

@@ -37,8 +37,13 @@ class RegisterView(APIView):
         # En dev usamos lvh.me, en prod manicuba.app.
         base = ".".join(host.split(".")[-2:]) if "." in host else "manicuba.app"
         serializer = RegisterSerializer(data=request.data, context={"host": base})
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
+        # Un salon nuevo solo puede crearse desde el schema publico; asi el registro
+        # funciona tambien si la peticion llega por el subdominio de otro salon.
+        from django_tenants.utils import schema_context
+
+        with schema_context("public"):
+            serializer.is_valid(raise_exception=True)
+            user = serializer.save()
         refresh = RefreshToken.for_user(user)
         refresh["sub"] = str(user.id)
         refresh["tid"] = str(user.tenant_id or "")
