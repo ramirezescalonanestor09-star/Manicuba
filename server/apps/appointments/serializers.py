@@ -25,6 +25,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
     paymentMethod = serializers.CharField(source="payment_method", read_only=True)
     paidAt = serializers.DateTimeField(source="paid_at", read_only=True)
 
+    resultPhoto = serializers.SerializerMethodField(read_only=True)
     client = serializers.SerializerMethodField(read_only=True)
     service = serializers.SerializerMethodField(read_only=True)
 
@@ -35,10 +36,13 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "startAt", "endAt", "status",
             "priceFinal", "currency",
             "amountPaid", "tipAmount", "paymentMethod", "paidAt",
-            "notes",
+            "notes", "resultPhoto",
             "client", "service",
         )
         read_only_fields = ("status",)
+
+    def get_resultPhoto(self, obj):
+        return obj.result_photo.name if obj.result_photo else None
 
     def get_client(self, obj):
         c = obj.client
@@ -48,6 +52,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "phoneE164": c.phone_e164,
             "loyaltyPoints": c.loyalty_points,
             "email": c.email or None,
+            "birthday": c.birthday,
         }
 
     def get_service(self, obj):

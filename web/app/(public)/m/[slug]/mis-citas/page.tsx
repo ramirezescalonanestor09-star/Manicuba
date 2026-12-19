@@ -3,18 +3,42 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CalendarHeart, Heart, KeyRound, Sparkles } from 'lucide-react';
+import { BellRing, Cake, CalendarHeart, Gift, Heart, KeyRound, Sparkles, Users } from 'lucide-react';
 
 import { publicApi } from '@/lib/api';
 import { fmtDate, fmtDateTime, fmtTime, statusLabel } from '@/lib/format';
-import { forgetMe, getClientKey, getRequestTokens, saveClientKey } from '@/lib/me';
+import {
+  forgetMe,
+  getClientKey,
+  getFavorites,
+  getRequestTokens,
+  saveClientKey,
+} from '@/lib/me';
+import { SalonGallery, type GalleryPhoto } from '@/components/SalonGallery';
+import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface Me {
   full: boolean;
-  client: { fullName: string; loyaltyPoints: number } | null;
-  loyalty: { every: number; discount: number };
+  client: {
+    fullName: string;
+    loyaltyPoints: number;
+    birthday: string | null;
+    birthdayWeek: boolean;
+    referralCode: string;
+    referredCount: number;
+    daysSinceLastVisit: number | null;
+    retouchDue: boolean;
+  } | null;
+  loyalty: {
+    every: number;
+    discount: number;
+    birthdayDiscount: number;
+    referralPoints: number;
+    retouchDays: number;
+  };
+  waitlist: { canJoin: boolean; joined: boolean; offerStartAt: string | null };
   appointments: Array<{
     id: number;
     startAt: string;
@@ -26,6 +50,7 @@ interface Me {
     paid: boolean;
     amountPaid: number | null;
     requestToken: string | null;
+    photo: string | null;
   }>;
   requests: Array<{
     publicToken: string;
@@ -54,6 +79,18 @@ export default function MisCitasPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [badLink, setBadLink] = useState(false);
+  const [salon, setSalon] = useState<{
+    galleryItems: GalleryPhoto[];
+    careTips: Array<{ id: number; title: string; body: string }>;
+  } | null>(null);
+  const [hasFavorites, setHasFavorites] = useState(false);
+  const [bday, setBday] = useState({ day: '', month: '' });
+  const toast = useToast();
+
+  const identity = () => ({
+    clientKey: getClientKey() || undefined,
+    requestTokens: getRequestTokens(),
+  });
 
   async function load() {
     setError(null);
@@ -81,8 +118,52 @@ export default function MisCitasPage() {
 
   useEffect(() => {
     load();
+    setHasFavorites(getFavorites().length > 0);
+    publicApi<typeof salon>(`/public/tenants/${params.slug}`)
+      .then(setSalon)
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function setWaitlist(join: boolean) {
+    try {
+      await publicApi('/public/me/waitlist', { method: 'POST', json: { ...identity(), join } });
+      toast.success(join ? 'Te avisaremos si se libera un hueco' : 'Saliste de la lista de espera');
+      load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
+    }
+  }
+
+  async function saveBirthday(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await publicApi('/public/me/birthday', {
+        method: 'POST',
+        json: { ...identity(), day: Number(bday.day), month: Number(bday.month) },
+      });
+      toast.success('Guardado. Te esperamos en tu cumpleanos');
+      load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
+    }
+  }
+
+  async function invite() {
+    if (!me?.client) return;
+    const url = `${window.location.origin}/m/${params.slug}?ref=${me.client.referralCode}`;
+    const text = 'Te recomiendo a mi manicuri. Pide tu cita aqui:';
+    try {
+      if (navigator.share) {
+        await navigator.share({ text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      toast.success('Enlace copiado: pegalo en el chat de tu amiga');
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') toast.error('No se pudo compartir');
+    }
+  }
 
   function signOut() {
     forgetMe();
@@ -97,9 +178,12 @@ export default function MisCitasPage() {
   const past = (me?.appointments ?? []).filter((a) => !upcoming.includes(a));
   const openRequests = (me?.requests ?? []).filter((r) => r.status in REQUEST_LABEL);
   const empty = me && me.appointments.length === 0 && me.requests.length === 0;
-  const toNext = me?.client
-    ? me.loyalty.every - (me.client.loyaltyPoints % me.loyalty.every)
-    : null;
+  const every = me?.loyalty.every ?? 10;
+  const points = me?.client?.loyaltyPoints ?? 0;
+  const rewardReady = points > 0 && points % every === 0;
+  const stamps = rewardReady ? every : points % every;
+  const diary = (me?.appointments ?? []).filter((a) => a.photo);
+  const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
   return (
     <div>
@@ -133,19 +217,83 @@ export default function MisCitasPage() {
           </p>
         )}
 
-        {me?.client && (
-          <section className="card flex items-center gap-4 bg-gradient-to-br from-primary-soft to-accent-soft">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-surface text-primary">
-              <Heart size={22} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-lg font-bold">Hola, {me.client.fullName.split(' ')[0]}</p>
+        {me?.waitlist.offerStartAt && (
+          <section className="card border-primary/40 bg-primary-soft">
+            <p className="flex items-center gap-2 font-semibold">
+              <BellRing size={18} className="text-primary" /> Se libero un hueco
+            </p>
+            <p className="mt-1 text-sm text-fg-soft">
+              {fmtDateTime(me.waitlist.offerStartAt)} — pidelo antes de que lo tome otra clienta.
+            </p>
+            <Link
+              href={`/m/${params.slug}/agendar?hueco=${encodeURIComponent(me.waitlist.offerStartAt)}`}
+              className="btn-primary mt-3 text-sm"
+            >
+              Lo quiero
+            </Link>
+          </section>
+        )}
+
+        {me?.client?.birthdayWeek && me.loyalty.birthdayDiscount > 0 && (
+          <section className="card flex items-start gap-3 bg-gradient-to-br from-primary-soft to-accent-soft">
+            <Cake size={22} className="mt-0.5 shrink-0 text-primary" />
+            <div>
+              <p className="font-semibold">Feliz cumpleanos, {me.client.fullName.split(' ')[0]}</p>
               <p className="text-sm text-fg-soft">
-                Tienes {me.client.loyaltyPoints} {me.client.loyaltyPoints === 1 ? 'punto' : 'puntos'}.
-                {toNext != null &&
-                  ` Te ${toNext === 1 ? 'falta 1 visita' : `faltan ${toNext} visitas`} para tu ${me.loyalty.discount}% de descuento.`}
+                Esta semana tienes {me.loyalty.birthdayDiscount}% de descuento en tu cita.
               </p>
             </div>
+          </section>
+        )}
+
+        {me?.client?.retouchDue && (
+          <section className="card">
+            <p className="font-semibold">¿Te toca el retoque?</p>
+            <p className="mt-1 text-sm text-fg-soft">
+              Tu ultima visita fue hace {me.client.daysSinceLastVisit} dias.
+            </p>
+            <Link href={`/m/${params.slug}/agendar`} className="btn-primary mt-3 text-sm">
+              Agendar <Sparkles size={14} />
+            </Link>
+          </section>
+        )}
+
+        {me?.client && (
+          <section className="card bg-gradient-to-br from-primary-soft to-accent-soft">
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-primary">
+                <Heart size={20} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-lg font-bold">Hola, {me.client.fullName.split(' ')[0]}</p>
+                <p className="text-sm text-fg-soft">
+                  {rewardReady
+                    ? `Tarjeta completa: tienes ${me.loyalty.discount}% de descuento en tu proxima cita.`
+                    : `${every - stamps === 1 ? 'Te falta 1 visita' : `Te faltan ${every - stamps} visitas`} para tu ${me.loyalty.discount}% de descuento.`}
+                </p>
+              </div>
+            </div>
+            <div
+              className="mt-4 grid gap-2"
+              style={{ gridTemplateColumns: `repeat(${Math.min(every, 5)}, minmax(0, 1fr))` }}
+              role="img"
+              aria-label={`Tarjeta de sellos: ${stamps} de ${every}`}
+            >
+              {Array.from({ length: every }, (_, i) => (
+                <span
+                  key={i}
+                  className={
+                    'grid aspect-square place-items-center rounded-2xl border-2 ' +
+                    (i < stamps
+                      ? 'border-primary bg-primary text-white'
+                      : 'border-dashed border-primary/40 bg-surface/60 text-primary/40')
+                  }
+                >
+                  {i === every - 1 ? <Gift size={18} /> : <Heart size={16} fill={i < stamps ? 'currentColor' : 'none'} />}
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-fg-muted">{points} {points === 1 ? 'punto' : 'puntos'} en total</p>
           </section>
         )}
 
@@ -223,6 +371,117 @@ export default function MisCitasPage() {
           </section>
         )}
 
+        {me?.waitlist.canJoin && !me.waitlist.offerStartAt && (
+          <section className="card flex items-center gap-3">
+            <BellRing size={20} className="shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Lista de espera</p>
+              <p className="text-sm text-fg-soft">
+                {me.waitlist.joined
+                  ? 'Estas en la lista: aqui veras el hueco cuando alguien cancele.'
+                  : '¿No hay hueco pronto? Te avisamos si alguien cancela.'}
+              </p>
+            </div>
+            <button
+              onClick={() => setWaitlist(!me.waitlist.joined)}
+              className={(me.waitlist.joined ? 'btn-ghost' : 'btn-primary') + ' shrink-0 text-sm'}
+            >
+              {me.waitlist.joined ? 'Salir' : 'Avisarme'}
+            </button>
+          </section>
+        )}
+
+        {diary.length > 0 && (
+          <section>
+            <h2 className="font-display text-lg font-semibold">Mi diario de unas</h2>
+            <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {diary.map((a) => (
+                <figure key={a.id} className="overflow-hidden rounded-2xl border border-border bg-surface">
+                  <img
+                    src={`/files/${a.photo}`}
+                    alt={`Unas del ${fmtDate(a.startAt)}`}
+                    className="aspect-square w-full object-cover"
+                  />
+                  <figcaption className="px-3 py-2 text-xs text-fg-soft">
+                    {fmtDate(a.startAt)}
+                    {a.serviceName ? ` · ${a.serviceName}` : ''}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {salon && hasFavorites && (
+          <section>
+            <h2 className="font-display text-lg font-semibold">Mis favoritos</h2>
+            <div className="mt-2">
+              <SalonGallery slug={params.slug} items={salon.galleryItems} onlyFavorites />
+            </div>
+          </section>
+        )}
+
+        {me?.client && me.loyalty.referralPoints > 0 && (
+          <section className="card flex items-center gap-3">
+            <Users size={20} className="shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Invita a una amiga</p>
+              <p className="text-sm text-fg-soft">
+                Ganas {me.loyalty.referralPoints} {me.loyalty.referralPoints === 1 ? 'punto' : 'puntos'} cuando
+                complete su primera cita.
+                {me.client.referredCount > 0 &&
+                  ` Ya invitaste a ${me.client.referredCount}.`}
+              </p>
+            </div>
+            <button onClick={invite} className="btn-primary shrink-0 text-sm">
+              Invitar
+            </button>
+          </section>
+        )}
+
+        {me?.client && !me.client.birthday && (
+          <form onSubmit={saveBirthday} className="card space-y-3">
+            <p className="flex items-center gap-2 font-semibold">
+              <Cake size={18} className="text-primary" /> ¿Cuando es tu cumpleanos?
+            </p>
+            <p className="text-sm text-fg-soft">
+              {me.loyalty.birthdayDiscount > 0
+                ? `Dinoslo y tendras ${me.loyalty.birthdayDiscount}% de descuento esa semana.`
+                : 'Dinoslo para tenerte un detalle ese dia.'}
+            </p>
+            <div className="flex gap-2">
+              <input
+                id="bday-day"
+                className="input w-24"
+                type="number"
+                min="1"
+                max="31"
+                placeholder="Dia"
+                aria-label="Dia"
+                required
+                value={bday.day}
+                onChange={(e) => setBday({ ...bday, day: e.target.value })}
+              />
+              <select
+                id="bday-month"
+                className="select flex-1"
+                aria-label="Mes"
+                required
+                value={bday.month}
+                onChange={(e) => setBday({ ...bday, month: e.target.value })}
+              >
+                <option value="">Mes</option>
+                {MONTHS.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <button className="btn-primary text-sm">Guardar</button>
+            </div>
+          </form>
+        )}
+
         {past.length > 0 && (
           <section>
             <h2 className="font-display text-lg font-semibold">Anteriores</h2>
@@ -238,6 +497,20 @@ export default function MisCitasPage() {
                   <span className="shrink-0 text-right text-sm text-fg-muted">
                     {a.paid ? `Pagada · ${a.amountPaid} ${a.currency}` : statusLabel(a.status)}
                   </span>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {salon && salon.careTips.length > 0 && (
+          <section>
+            <h2 className="font-display text-lg font-semibold">Consejos de tu manicuri</h2>
+            <div className="mt-2 grid gap-2">
+              {salon.careTips.map((t) => (
+                <article key={t.id} className="card">
+                  <p className="font-semibold">{t.title}</p>
+                  <p className="mt-1 text-sm text-fg-soft">{t.body}</p>
                 </article>
               ))}
             </div>

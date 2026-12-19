@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 
 import { API_URL, SITE_URL } from '@/lib/api';
-import { rememberRequest, saveClientKey } from '@/lib/me';
+import { publicApi } from '@/lib/api';
+import { getReferral, rememberRequest, saveClientKey } from '@/lib/me';
 
 interface FormState {
   fullName: string;
@@ -52,6 +53,34 @@ export default function AgendarPage() {
     consentContact: false,
   });
 
+  // "Quiero este" (?diseno=<id>) y hueco ofrecido por la lista de espera (?hueco=<fecha>).
+  const [design, setDesign] = useState<{ id: string; storageKey: string; caption: string | null } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const slot = q.get('hueco');
+    if (slot && !Number.isNaN(new Date(slot).getTime())) {
+      const d = new Date(slot);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      setForm((f) => ({ ...f, requestedSlot: local }));
+    }
+    const wanted = q.get('diseno');
+    if (wanted) {
+      publicApi<{ galleryItems: Array<{ id: string; storageKey: string; caption: string | null }> }>(
+        `/public/tenants/${params.slug}`,
+      )
+        .then((t) => {
+          const hit = t.galleryItems.find((g) => String(g.id) === wanted);
+          if (!hit) return;
+          setDesign(hit);
+          setForm((f) =>
+            f.description ? f : { ...f, description: `Quiero un diseno como este${hit.caption ? ` (${hit.caption})` : ''}.` },
+          );
+        })
+        .catch(() => undefined);
+    }
+  }, [params.slug]);
+
   function update<K extends keyof FormState>(k: K, v: FormState[K]) {
     setForm({ ...form, [k]: v });
   }
@@ -85,6 +114,8 @@ export default function AgendarPage() {
           ? new Date(form.requestedSlot).toISOString()
           : undefined,
         consentContact: form.consentContact,
+        inspirationId: design ? Number(design.id) : undefined,
+        ref: getReferral() || undefined,
       };
       const fd = new FormData();
       fd.append('payload', JSON.stringify(payload));
@@ -148,6 +179,25 @@ export default function AgendarPage() {
         <p className="mt-2 text-fg-soft">
           Sube fotos, describe tu idea y recibe una cotizacion personalizada.
         </p>
+
+        {design && (
+          <div className="card mt-4 flex items-center gap-3">
+            <img
+              src={`/files/${design.storageKey}`}
+              alt={design.caption ?? 'Diseno elegido'}
+              className="h-16 w-16 shrink-0 rounded-xl object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">Quieres este diseno</p>
+              <p className="truncate text-sm text-fg-soft">
+                {design.caption ?? 'Tu manicuri lo vera junto a tu solicitud.'}
+              </p>
+            </div>
+            <button type="button" onClick={() => setDesign(null)} className="btn-ghost text-xs">
+              Quitar
+            </button>
+          </div>
+        )}
 
         <form onSubmit={onSubmit} className="mt-8 space-y-6">
           <Section

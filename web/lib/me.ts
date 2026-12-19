@@ -53,3 +53,34 @@ export function forgetMe() {
     /* ignore */
   }
 }
+
+// --- Favoritos del portafolio (solo en este telefono) --------------------------
+
+const FAVORITES = 'manicuba.me.favorites';
+const REF = 'manicuba.me.ref';
+
+export function getFavorites(): string[] {
+  try {
+    const list = JSON.parse(read(FAVORITES) || '[]');
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function toggleFavorite(id: string): string[] {
+  const list = getFavorites();
+  const next = list.includes(id) ? list.filter((x) => x !== id) : [id, ...list].slice(0, 60);
+  write(FAVORITES, JSON.stringify(next));
+  return next;
+}
+
+// --- "Invita a una amiga": codigo con el que llego esta clienta -----------------
+
+export function getReferral(): string | null {
+  return read(REF);
+}
+
+export function saveReferral(code: string) {
+  if (/^[A-Za-z0-9_-]{4,20}$/.test(code)) write(REF, code);
+}

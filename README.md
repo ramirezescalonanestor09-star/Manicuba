@@ -117,6 +117,29 @@ La pagina publica `/m/<slug>` se instala como la app de ese salon, no como Manic
   (`/m/<slug>/mis-citas#k=<llave>`), y puede renovarlo si se pierde el telefono
   (`POST /api/clients/<id>/reset-access/`).
 
+### Detalles que enamoran a la clienta
+
+Todo vive dentro de "Mis citas" y la portada del salon; la manicuri lo ajusta en Ajustes.
+
+- **Diario de unas**: en cada cita la manicuri sube la "Foto del resultado"
+  (`POST /api/appointments/<id>/photo/`) y la clienta la ve en su diario.
+- **Favoritos y "Quiero este"**: corazon en cada foto del portafolio (se guarda en el
+  telefono) y un boton que abre el formulario con ese diseno ya elegido; la solicitud
+  llega al panel con la foto (`inspirationId`).
+- **Aviso de retoque**: pasados `retouchDays` (21 por defecto) desde su ultima visita la
+  clienta ve el aviso, y la manicuri la encuentra en Clientas > "Para escribirles hoy"
+  con el WhatsApp listo (`GET /api/clients/reminders/`).
+- **Cumpleanos**: la clienta guarda dia y mes; en su semana ve el descuento
+  (`birthdayDiscount`) y la manicuri ve el aviso en la cita y en "Para escribirles hoy".
+- **Tarjeta de sellos + invita a una amiga**: enlace `/m/<slug>?ref=<codigo>`; cuando la
+  amiga paga su primera cita, quien la invito gana `referralPoints` (una sola vez).
+- **Lista de espera**: la clienta se apunta; al cancelarse una cita futura ve "Se libero
+  un hueco" y la manicuri ve a quien ofrecerlo. La oferta desaparece si el hueco se ocupa.
+- **Consejos de cuidado**: la manicuri los escribe en Ajustes (`/api/care-tips/`).
+
+Los avisos aparecen dentro de la app y como atajos de WhatsApp para la manicuri; el
+push automatico al telefono de la clienta queda para el paso siguiente (claves VAPID).
+
 ## Sistema de notificaciones
 
 Cobertura de eventos:

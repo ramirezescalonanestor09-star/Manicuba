@@ -48,6 +48,8 @@ class Appointment(models.Model):
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    # Foto del resultado: la clienta la ve en su "diario de unas".
+    result_photo = models.ImageField(upload_to="results/", null=True, blank=True)
     reminder_job_id = models.CharField(max_length=80, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

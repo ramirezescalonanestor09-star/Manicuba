@@ -24,6 +24,8 @@ import { useReloadOnReconnect } from '@/components/SyncStatus';
 
 interface History {
   accessToken: string;
+  referredCount: number;
+  referredBy: string | null;
   client: {
     id: number;
     fullName: string;
@@ -136,7 +138,19 @@ export default function ClientaDetail() {
           <span className="chip">
             <Heart size={12} /> {client.loyaltyPoints} pts
           </span>
-          {client.birthday && <span className="chip">Cumple: {fmtDate(client.birthday + 'T12:00:00')}</span>}
+          {client.birthday && (
+            <span className="chip">
+              Cumple:{' '}
+              {new Date(client.birthday + 'T12:00:00').toLocaleDateString('es-CU', {
+                day: 'numeric',
+                month: 'long',
+              })}
+            </span>
+          )}
+          {data.referredBy && <span className="chip">La invito {data.referredBy}</span>}
+          {data.referredCount > 0 && (
+            <span className="chip-success">Invito a {data.referredCount}</span>
+          )}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <a href={`tel:${client.phoneE164}`} className="btn-ghost text-sm">

@@ -2,12 +2,22 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
 import { CalendarHeart, Home, Sparkles } from 'lucide-react';
+
+import { saveReferral } from '@/lib/me';
 
 /** Barra inferior de la app de la clienta. */
 export function SalonTabs({ slug }: { slug: string }) {
   const pathname = usePathname();
   const base = `/m/${slug}`;
+
+  // Enlace de "invita a una amiga": /m/<salon>?ref=<codigo>.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) saveReferral(ref);
+  }, []);
+
   const tabs = [
     { href: base, label: 'Inicio', icon: Home },
     { href: `${base}/agendar`, label: 'Agendar', icon: Sparkles },

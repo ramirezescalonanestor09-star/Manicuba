@@ -28,6 +28,7 @@ interface RequestFull {
   publicToken: string;
   client: { id: string; fullName: string; phoneE164: string; email: string | null };
   images: Array<{ id: string; storageKey: string }>;
+  inspiration: { id: number; storageKey: string; caption: string | null } | null;
   quote: {
     amount: number;
     currency: 'CUP' | 'MLC' | 'USD';
@@ -170,6 +171,19 @@ export default function RequestDetail() {
             Presupuesto aprox: {data.budgetEstimate}
             {data.preferredCurrency ? ` ${data.preferredCurrency}` : ''}
           </p>
+        )}
+        {data.inspiration && (
+          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-primary-soft p-3">
+            <img
+              src={`/files/${data.inspiration.storageKey}`}
+              alt=""
+              className="h-16 w-16 shrink-0 rounded-xl object-cover"
+            />
+            <p className="text-sm">
+              <strong>Quiere este diseno de tu portafolio</strong>
+              {data.inspiration.caption ? <><br />{data.inspiration.caption}</> : null}
+            </p>
+          </div>
         )}
         {data.images.length > 0 && (
           <div className="mt-4 grid grid-cols-3 gap-2">

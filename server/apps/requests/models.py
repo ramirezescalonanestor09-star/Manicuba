@@ -46,6 +46,10 @@ class ServiceRequest(models.Model):
         max_length=10, choices=NotificationChannel.choices, null=True, blank=True
     )
     requested_slot = models.DateTimeField(null=True, blank=True)
+    # "Quiero este": diseno del portafolio que la clienta eligio como referencia.
+    inspiration = models.ForeignKey(
+        "gallery.GalleryItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     status = models.CharField(max_length=10, choices=RequestStatus.choices, default=RequestStatus.NEW)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

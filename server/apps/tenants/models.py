@@ -49,6 +49,11 @@ class Tenant(TenantMixin):
     cover_image = models.ImageField(upload_to="covers/", blank=True, null=True)
     loyalty_every = models.PositiveIntegerField(default=10)
     loyalty_discount = models.PositiveIntegerField(default=10)
+    # App de la clienta: cada cuantos dias toca retoque, descuento de cumpleanos (0 = sin
+    # descuento) y puntos que gana quien invita a una amiga que completa su primera cita.
+    retouch_days = models.PositiveSmallIntegerField(default=21)
+    birthday_discount = models.PositiveSmallIntegerField(default=10)
+    referral_points = models.PositiveSmallIntegerField(default=2)
     rates_cup_per_usd = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     rates_mlc_per_usd = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     available_now_until = models.DateTimeField(null=True, blank=True)

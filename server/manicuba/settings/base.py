@@ -81,6 +81,7 @@ TENANT_APPS = [
     "apps.cash",
     "apps.notifications",
     "apps.sync",
+    "apps.engagement",
 ]
 
 INSTALLED_APPS = list({*SHARED_APPS, *TENANT_APPS})

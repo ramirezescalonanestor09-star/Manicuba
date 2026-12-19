@@ -17,6 +17,12 @@ class Client(models.Model):
     # Llave del enlace personal de la clienta ("Mis citas"). Sin contrasena: quien
     # tiene el enlace ve su historial; la manicuri puede renovarla si se pierde.
     access_token = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
+    # "Invita a una amiga": codigo publico (no da acceso a nada) y quien la invito.
+    referral_code = models.CharField(max_length=12, unique=True, null=True, blank=True, editable=False)
+    referred_by = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="referrals"
+    )
+    referral_rewarded_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -35,3 +41,9 @@ class Client(models.Model):
         self.access_token = secrets.token_urlsafe(24)
         self.save(update_fields=["access_token"])
         return self.access_token
+
+    def ensure_referral_code(self) -> str:
+        if not self.referral_code:
+            self.referral_code = secrets.token_hex(4)
+            self.save(update_fields=["referral_code"])
+        return self.referral_code

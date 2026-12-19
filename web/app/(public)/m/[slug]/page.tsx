@@ -4,6 +4,7 @@ import { Clock, Sparkles, Zap } from 'lucide-react';
 
 import { getPublicTenant } from '@/lib/public-tenant';
 import { InstallSalonApp } from '@/components/InstallSalonApp';
+import { SalonGallery } from '@/components/SalonGallery';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 export default async function PublicTenantPage({
@@ -97,27 +98,24 @@ export default async function PublicTenantPage({
         {tenant.galleryItems.length > 0 && (
           <section className="mt-14">
             <h2 className="font-display text-2xl font-bold tracking-tight">Galeria</h2>
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {tenant.galleryItems.map((g) => (
-                <a
-                  key={g.id}
-                  href={`/files/${g.storageKey}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group relative overflow-hidden rounded-2xl"
-                >
-                  <img
-                    src={`/files/${g.storageKey}`}
-                    alt={g.caption ?? ''}
-                    loading="lazy"
-                    className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  {g.caption && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-2 text-[11px] text-white opacity-0 transition group-hover:opacity-100">
-                      {g.caption}
-                    </div>
-                  )}
-                </a>
+            <p className="mt-1 text-sm text-fg-soft">
+              Toca el corazon para guardar tus favoritos, o pide el que te guste.
+            </p>
+            <div className="mt-4">
+              <SalonGallery slug={tenant.slug} items={tenant.galleryItems} />
+            </div>
+          </section>
+        )}
+
+        {tenant.careTips.length > 0 && (
+          <section className="mt-14">
+            <h2 className="font-display text-2xl font-bold tracking-tight">Consejos de cuidado</h2>
+            <div className="mt-4 grid gap-3">
+              {tenant.careTips.map((t) => (
+                <article key={t.id} className="card">
+                  <h3 className="font-semibold">{t.title}</h3>
+                  <p className="mt-1 text-sm text-fg-soft">{t.body}</p>
+                </article>
               ))}
             </div>
           </section>

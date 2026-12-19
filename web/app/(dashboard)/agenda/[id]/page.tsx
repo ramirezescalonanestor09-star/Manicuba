@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  Cake,
   Calendar,
+  Camera,
   Check,
   ChevronLeft,
   CircleDollarSign,
@@ -20,6 +22,8 @@ import { useOutbox, useReloadOnReconnect } from '@/components/SyncStatus';
 import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
 import { fmtDateTime, fmtTime, statusLabel } from '@/lib/format';
+import { whatsappLink } from '@/lib/share-links';
+import { loadSession } from '@/lib/auth';
 
 interface Appt {
   id: string;
@@ -33,7 +37,14 @@ interface Appt {
   paymentMethod: string | null;
   paidAt: string | null;
   notes: string | null;
-  client: { id: string; fullName: string; phoneE164: string; loyaltyPoints: number };
+  resultPhoto: string | null;
+  client: {
+    id: string;
+    fullName: string;
+    phoneE164: string;
+    loyaltyPoints: number;
+    birthday: string | null;
+  };
   service?: { name: string } | null;
 }
 
@@ -44,6 +55,17 @@ const STATUS_CHIP: Record<string, string> = {
   CANCELLED: 'chip',
   NO_SHOW: 'chip',
 };
+
+/** La cita cae a menos de una semana de su cumpleanos. */
+function birthdaySoon(birthday: string | null, startAt: string): boolean {
+  if (!birthday) return false;
+  const [, m, d] = birthday.split('-').map(Number);
+  const at = new Date(startAt);
+  return [at.getFullYear() - 1, at.getFullYear(), at.getFullYear() + 1].some((y) => {
+    const diff = (new Date(y, m - 1, d).getTime() - at.getTime()) / 86_400_000;
+    return Math.abs(diff) <= 7;
+  });
+}
 
 export default function AppointmentDetail() {
   const params = useParams<{ id: string }>();
@@ -57,10 +79,43 @@ export default function AppointmentDetail() {
     paymentMethod: 'CASH',
   });
   const [error, setError] = useState<string | null>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [waitlist, setWaitlist] = useState<
+    Array<{ id: number; note: string; client: { fullName: string; phoneE164: string } }>
+  >([]);
+
+  async function uploadPhoto(file: File | undefined) {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('image', file);
+    setUploading(true);
+    try {
+      setData(await api<Appt>(`/appointments/${params.id}/photo`, { method: 'POST', body: fd }));
+      toast.success('Foto guardada: la clienta la vera en su diario');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo subir la foto');
+    } finally {
+      setUploading(false);
+      if (photoRef.current) photoRef.current.value = '';
+    }
+  }
+
+  async function removePhoto() {
+    try {
+      setData(await api<Appt>(`/appointments/${params.id}/photo`, { method: 'DELETE' }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo quitar la foto');
+    }
+  }
 
   async function load() {
     const found = await api<Appt>(`/appointments/${params.id}`);
     setData(found);
+    // Cita cancelada: a quien de la lista de espera se le puede ofrecer el hueco.
+    if (found.status === 'CANCELLED') {
+      api<typeof waitlist>('/waitlist').then(setWaitlist).catch(() => undefined);
+    }
     setPay({
       amountPaid: found.amountPaid?.toString() ?? found.priceFinal?.toString() ?? '',
       tipAmount: found.tipAmount?.toString() ?? '',
@@ -181,6 +236,11 @@ export default function AppointmentDetail() {
           <span className="chip ml-2">
             <Heart size={12} /> {data.client.loyaltyPoints} pts
           </span>
+          {birthdaySoon(data.client.birthday, data.startAt) && (
+            <span className="chip-warning">
+              <Cake size={12} /> Cumple esta semana
+            </span>
+          )}
         </p>
       </header>
 
@@ -196,6 +256,75 @@ export default function AppointmentDetail() {
           <button className="btn-ghost text-sm" onClick={() => setStatus('NO_SHOW')}>
             No vino
           </button>
+        </div>
+      </section>
+
+      {data.status === 'CANCELLED' && waitlist.length > 0 && (
+        <section className="card">
+          <h2 className="font-semibold">Lista de espera: ofrece este hueco</h2>
+          <p className="mt-1 text-sm text-fg-soft">
+            Ya lo ven en su app. Escribeles para que lo tomen antes.
+          </p>
+          <div className="mt-3 grid gap-2">
+            {waitlist.map((w) => (
+              <div key={w.id} className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{w.client.fullName}</p>
+                  {w.note && <p className="truncate text-xs text-fg-muted">{w.note}</p>}
+                </div>
+                <a
+                  className="btn-ghost shrink-0 text-xs"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={whatsappLink(
+                    w.client.phoneE164,
+                    `Hola ${w.client.fullName.split(' ')[0]}! Se libero un hueco el ${fmtDateTime(data.startAt)} en ${loadSession()?.tenant.businessName ?? 'el salon'}. ¿Lo quieres?`,
+                  )}
+                >
+                  WhatsApp
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="card">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Camera size={16} className="text-primary" /> Foto del resultado
+        </h2>
+        <p className="mt-1 text-sm text-fg-soft">
+          La clienta la vera en su diario de unas dentro de tu app.
+        </p>
+        {data.resultPhoto && (
+          <img
+            src={`/files/${data.resultPhoto}`}
+            alt="Resultado de la cita"
+            className="mt-3 aspect-square w-40 rounded-2xl object-cover"
+          />
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            ref={photoRef}
+            id="resultPhoto"
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => uploadPhoto(e.target.files?.[0])}
+          />
+          <button
+            type="button"
+            className="btn-ghost text-sm"
+            disabled={uploading}
+            onClick={() => photoRef.current?.click()}
+          >
+            {uploading ? 'Subiendo...' : data.resultPhoto ? 'Cambiar foto' : 'Subir foto'}
+          </button>
+          {data.resultPhoto && (
+            <button type="button" className="btn-ghost text-sm" onClick={removePhoto}>
+              Quitar
+            </button>
+          )}
         </div>
       </section>
 

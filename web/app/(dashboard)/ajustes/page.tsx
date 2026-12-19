@@ -13,6 +13,9 @@ interface Tenant {
   ownerName: string;
   bio: string | null;
   brandTheme: string;
+  retouchDays: number;
+  birthdayDiscount: number;
+  referralPoints: number;
   defaultCurrency: 'CUP' | 'MLC' | 'USD';
   loyaltyEvery: number;
   loyaltyDiscount: number;
@@ -44,6 +47,9 @@ export default function AjustesPage() {
         ownerName: tenant.ownerName,
         bio: tenant.bio ?? '',
         brandTheme: tenant.brandTheme,
+        retouchDays: tenant.retouchDays,
+        birthdayDiscount: tenant.birthdayDiscount,
+        referralPoints: tenant.referralPoints,
         defaultCurrency: tenant.defaultCurrency,
         loyaltyEvery: tenant.loyaltyEvery,
         loyaltyDiscount: tenant.loyaltyDiscount,
@@ -153,6 +159,39 @@ export default function AjustesPage() {
           />
         </div>
         <div>
+          <label className="label">Retoque: avisar a los N dias</label>
+          <input
+            className="input"
+            type="number"
+            min="7"
+            max="120"
+            value={tenant.retouchDays}
+            onChange={(e) => update('retouchDays', Number(e.target.value))}
+          />
+        </div>
+        <div>
+          <label className="label">Descuento de cumpleanos (%)</label>
+          <input
+            className="input"
+            type="number"
+            min="0"
+            max="100"
+            value={tenant.birthdayDiscount}
+            onChange={(e) => update('birthdayDiscount', Number(e.target.value))}
+          />
+        </div>
+        <div>
+          <label className="label">Puntos por invitar a una amiga</label>
+          <input
+            className="input"
+            type="number"
+            min="0"
+            max="20"
+            value={tenant.referralPoints}
+            onChange={(e) => update('referralPoints', Number(e.target.value))}
+          />
+        </div>
+        <div>
           <label className="label">Tasa CUP por USD</label>
           <input
             className="input"
@@ -184,6 +223,7 @@ export default function AjustesPage() {
         {saving ? 'Guardando...' : 'Guardar'}
       </button>
 
+      <CareTipsSection />
       <BackupCard />
       <NotificationsSection />
     </div>
@@ -364,6 +404,98 @@ function NotificationsSection() {
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+interface CareTip {
+  id: number;
+  title: string;
+  body: string;
+}
+
+const SUGGESTED_TIPS = [
+  { title: 'Las primeras 24 horas', body: 'Evita el agua muy caliente y usa guantes para limpiar o fregar.' },
+  { title: 'Hidrata tus cuticulas', body: 'Un poco de aceite cada noche hace que el trabajo dure mas y se vea mejor.' },
+  { title: 'No las uses de herramienta', body: 'Abrir latas o raspar con las unas las levanta. Usa la yema de los dedos.' },
+];
+
+function CareTipsSection() {
+  const [tips, setTips] = useState<CareTip[]>([]);
+  const [form, setForm] = useState({ title: '', body: '' });
+
+  async function load() {
+    setTips(await api<CareTip[]>('/care-tips'));
+  }
+  useEffect(() => {
+    load().catch(() => {});
+  }, []);
+
+  async function add(tip: { title: string; body: string }) {
+    await api('/care-tips', { method: 'POST', json: { ...tip, position: tips.length } });
+    setForm({ title: '', body: '' });
+    load();
+  }
+  async function remove(id: number) {
+    await api(`/care-tips/${id}`, { method: 'DELETE' });
+    load();
+  }
+
+  return (
+    <section className="card space-y-3">
+      <h2 className="text-lg font-semibold">Consejos de cuidado</h2>
+      <p className="text-sm text-fg-soft">
+        Tus clientas los ven en tu app. Ayudan a que el trabajo les dure mas.
+      </p>
+      {tips.map((t) => (
+        <div key={t.id} className="flex items-start justify-between gap-3 rounded-2xl bg-surface-2 p-3">
+          <div className="min-w-0">
+            <p className="font-medium">{t.title}</p>
+            <p className="text-sm text-fg-soft">{t.body}</p>
+          </div>
+          <button onClick={() => remove(t.id)} className="btn-ghost shrink-0 text-xs">
+            Quitar
+          </button>
+        </div>
+      ))}
+      {tips.length === 0 && (
+        <button
+          type="button"
+          className="btn-ghost text-sm"
+          onClick={async () => {
+            for (const t of SUGGESTED_TIPS) await add(t);
+          }}
+        >
+          Usar 3 consejos sugeridos
+        </button>
+      )}
+      <form
+        className="grid gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add(form).catch(() => {});
+        }}
+      >
+        <input
+          id="tip-title"
+          className="input"
+          placeholder="Titulo (ej. Despues del gel)"
+          maxLength={80}
+          required
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+        />
+        <textarea
+          id="tip-body"
+          className="input"
+          placeholder="El consejo, en una o dos frases"
+          maxLength={400}
+          required
+          value={form.body}
+          onChange={(e) => setForm({ ...form, body: e.target.value })}
+        />
+        <button className="btn-primary text-sm">Agregar consejo</button>
+      </form>
     </section>
   );
 }

@@ -19,6 +19,7 @@ from apps.common.audit import log_action
 from apps.common.images import process_upload
 from apps.common.permissions import IsTenantUser
 from apps.common.phone import normalize_phone
+from apps.gallery.models import GalleryItem
 from apps.messaging.models import MessageThread
 
 from .models import Quote, RequestImage, RequestStatus, ServiceRequest
@@ -133,6 +134,12 @@ class PublicRequestCreateView(APIView):
         )
         # Si ya existia no se toca su ficha: cualquiera puede escribir un telefono
         # ajeno en el formulario publico. Solo se completa el correo si faltaba.
+        if client_created and data.get("ref"):
+            # Llego por la invitacion de una amiga.
+            referrer = Client.objects.filter(referral_code=data["ref"]).exclude(pk=client.pk).first()
+            if referrer:
+                client.referred_by = referrer
+                client.save(update_fields=["referred_by"])
         if not client_created and data.get("email") and not client.email:
             client.email = data["email"]
             client.save(update_fields=["email"])
@@ -147,6 +154,9 @@ class PublicRequestCreateView(APIView):
                 preferred_currency=data.get("preferredCurrency"),
                 preferred_channel=data.get("preferredChannel"),
                 requested_slot=data.get("requestedSlot"),
+                inspiration=GalleryItem.objects.filter(
+                    pk=data.get("inspirationId"), is_public=True
+                ).first() if data.get("inspirationId") else None,
             )
             thread = MessageThread.objects.create(client=client, request=req)
 
@@ -257,6 +267,84 @@ class PublicDecisionView(APIView):
         return Response({"status": "ACCEPTED", "appointmentId": appt.id})
 
 
+def _resolve_public_client(data):
+    """Quien llama a la API publica de la clienta.
+
+    Devuelve (client, known, tokens): `client` solo si trae su llave personal (acceso
+    completo); `known` es la clienta aunque solo se la reconozca por una solicitud hecha
+    desde ese telefono (sirve para acciones sin datos sensibles, como la lista de espera).
+    """
+    key = data.get("clientKey")
+    tokens = data.get("requestTokens") or []
+    if not isinstance(tokens, list):
+        tokens = []
+    tokens = [t for t in tokens if isinstance(t, str)][:50]
+    client = None
+    if isinstance(key, str) and key:
+        client = Client.objects.filter(access_token=key).first()
+    known = client
+    if not known and tokens:
+        req = ServiceRequest.objects.select_related("client").filter(public_token__in=tokens).first()
+        known = req.client if req else None
+    return client, known, tokens
+
+
+def _birthday_soon(birthday, today) -> bool:
+    """Cumple dentro de los proximos 7 dias o fue en los ultimos 3."""
+    if not birthday:
+        return False
+    for year in (today.year - 1, today.year, today.year + 1):
+        try:
+            d = birthday.replace(year=year)
+        except ValueError:  # 29 de febrero
+            d = birthday.replace(year=year, day=28)
+        if -3 <= (d - today).days <= 7:
+            return True
+    return False
+
+
+class PublicBirthdayView(APIView):
+    """POST /api/public/me/birthday/ {clientKey, month, day}: la clienta dice su cumpleanos."""
+
+    permission_classes = [AllowAny]
+    throttle_scope = "public_write"
+
+    def post(self, request):
+        import datetime
+
+        client, _, _ = _resolve_public_client(request.data)
+        if not client:
+            return Response({"detail": "Necesitas tu enlace personal"}, status=403)
+        try:
+            # Ano bisiesto fijo: solo importan el dia y el mes.
+            birthday = datetime.date(2000, int(request.data.get("month")), int(request.data.get("day")))
+        except (TypeError, ValueError):
+            return Response({"detail": "Fecha no valida"}, status=400)
+        client.birthday = birthday
+        client.save(update_fields=["birthday"])
+        return Response({"birthday": birthday.strftime("%m-%d")})
+
+
+class PublicWaitlistView(APIView):
+    """POST /api/public/me/waitlist/ {clientKey|requestTokens, join, note?}."""
+
+    permission_classes = [AllowAny]
+    throttle_scope = "public_write"
+
+    def post(self, request):
+        from apps.engagement.models import WaitlistEntry
+
+        _, known, _ = _resolve_public_client(request.data)
+        if not known:
+            return Response({"detail": "Primero pide una cita desde este telefono"}, status=403)
+        if request.data.get("join"):
+            note = str(request.data.get("note") or "")[:160]
+            WaitlistEntry.objects.update_or_create(client=known, defaults={"note": note})
+            return Response({"joined": True})
+        WaitlistEntry.objects.filter(client=known).delete()
+        return Response({"joined": False})
+
+
 class PublicMeView(APIView):
     """POST /api/public/me/: lo que la clienta ve en "Mis citas".
 
@@ -270,17 +358,10 @@ class PublicMeView(APIView):
 
     def post(self, request):
         from apps.appointments.models import Appointment
+        from apps.engagement.models import WaitlistEntry
 
         tenant = connection.tenant  # type: ignore[attr-defined]
-        key = request.data.get("clientKey")
-        tokens = request.data.get("requestTokens") or []
-        if not isinstance(tokens, list):
-            tokens = []
-        tokens = [t for t in tokens if isinstance(t, str)][:50]
-
-        client = None
-        if isinstance(key, str) and key:
-            client = Client.objects.filter(access_token=key).first()
+        client, known, tokens = _resolve_public_client(request.data)
 
         reqs = ServiceRequest.objects.select_related("service", "quote").prefetch_related("images")
         appts = Appointment.objects.select_related("service", "request")
@@ -293,6 +374,7 @@ class PublicMeView(APIView):
         else:
             reqs = reqs.none()
             appts = appts.none()
+        appts = list(appts.order_by("-start_at")[:100])
 
         def req_data(r):
             quote = getattr(r, "quote", None)
@@ -323,15 +405,66 @@ class PublicMeView(APIView):
                 "paid": a.paid_at is not None,
                 "amountPaid": float(a.amount_paid) if a.paid_at and a.amount_paid is not None else None,
                 "requestToken": a.request.public_token if a.request_id else None,
+                "photo": a.result_photo.name if a.result_photo else None,
             }
+
+        now = timezone.now()
+        today = timezone.localdate()
+        extra = None
+        if client:
+            done = [
+                a for a in appts
+                if a.status == AppointmentStatus.COMPLETED and a.start_at <= now
+            ]
+            last_visit = max((a.start_at for a in done), default=None)
+            has_upcoming = any(
+                a.start_at > now
+                and a.status in (AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED)
+                for a in appts
+            )
+            days = (now - last_visit).days if last_visit else None
+            extra = {
+                "birthday": client.birthday.strftime("%m-%d") if client.birthday else None,
+                "birthdayWeek": _birthday_soon(client.birthday, today),
+                "referralCode": client.ensure_referral_code(),
+                "referredCount": client.referrals.count(),
+                "daysSinceLastVisit": days,
+                "retouchDue": bool(
+                    days is not None and days >= tenant.retouch_days and not has_upcoming
+                ),
+            }
+        # La lista de espera funciona tambien para un telefono sin enlace personal.
+        entry = WaitlistEntry.objects.filter(client=known).first() if known else None
+        offer = entry.offered_start_at if entry and entry.offered_start_at else None
+        # El hueco deja de ofrecerse si ya paso o si alguien volvio a ocuparlo.
+        if offer and (
+            offer <= now
+            or Appointment.objects.filter(
+                start_at=offer, status__in=["PENDING", "CONFIRMED"]
+            ).exists()
+        ):
+            offer = None
+        waitlist = {
+            "canJoin": known is not None,
+            "joined": entry is not None,
+            "offerStartAt": offer,
+        }
 
         return Response({
             "full": client is not None,
             "client": {
                 "fullName": client.full_name,
                 "loyaltyPoints": client.loyalty_points,
+                **extra,
             } if client else None,
-            "loyalty": {"every": tenant.loyalty_every, "discount": tenant.loyalty_discount},
-            "appointments": [appt_data(a) for a in appts.order_by("-start_at")[:100]],
+            "loyalty": {
+                "every": tenant.loyalty_every,
+                "discount": tenant.loyalty_discount,
+                "birthdayDiscount": tenant.birthday_discount,
+                "referralPoints": tenant.referral_points,
+                "retouchDays": tenant.retouch_days,
+            },
+            "waitlist": waitlist,
+            "appointments": [appt_data(a) for a in appts],
             "requests": [req_data(r) for r in reqs.order_by("-created_at")[:100]],
         })

@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { CardSkeleton, EmptyState } from '@/components/UI';
 import { useToast } from '@/components/Toast';
+import { whatsappLink } from '@/lib/share-links';
+import { loadSession } from '@/lib/auth';
 
 interface Client {
   id: string;
@@ -14,12 +16,30 @@ interface Client {
   loyaltyPoints: number;
 }
 
+interface ReminderClient {
+  id: number;
+  fullName: string;
+  phoneE164: string;
+  daysSinceLastVisit?: number;
+}
+interface Reminders {
+  retouch: ReminderClient[];
+  birthdays: ReminderClient[];
+  retouchDays: number;
+  birthdayDiscount: number;
+}
+
 export default function ClientasPage() {
   const [items, setItems] = useState<Client[] | null>(null);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', notesPrivate: '' });
   const toast = useToast();
+  const [reminders, setReminders] = useState<Reminders | null>(null);
+  useEffect(() => {
+    api<Reminders>('/clients/reminders').then(setReminders).catch(() => undefined);
+  }, []);
+  const salon = loadSession()?.tenant.businessName ?? 'el salon';
 
   async function load() {
     setItems(null);
@@ -90,6 +110,52 @@ export default function ClientasPage() {
           />
           <button className="btn-primary sm:col-span-2">Guardar</button>
         </form>
+      )}
+
+      {reminders && reminders.retouch.length + reminders.birthdays.length > 0 && (
+        <section className="card space-y-3">
+          <h2 className="font-semibold">Para escribirles hoy</h2>
+          {reminders.birthdays.map((c) => (
+            <div key={`b${c.id}`} className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-sm">
+                <strong>{c.fullName}</strong> cumple esta semana
+              </p>
+              <a
+                className="btn-ghost shrink-0 text-xs"
+                target="_blank"
+                rel="noreferrer"
+                href={whatsappLink(
+                  c.phoneE164,
+                  `Feliz cumpleanos, ${c.fullName.split(' ')[0]}! En ${salon} ${
+                    reminders.birthdayDiscount > 0
+                      ? `tienes ${reminders.birthdayDiscount}% de descuento esta semana.`
+                      : 'te esperamos con un detalle.'
+                  }`,
+                )}
+              >
+                Felicitar
+              </a>
+            </div>
+          ))}
+          {reminders.retouch.map((c) => (
+            <div key={`r${c.id}`} className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-sm">
+                <strong>{c.fullName}</strong> · hace {c.daysSinceLastVisit} dias de su ultima visita
+              </p>
+              <a
+                className="btn-ghost shrink-0 text-xs"
+                target="_blank"
+                rel="noreferrer"
+                href={whatsappLink(
+                  c.phoneE164,
+                  `Hola ${c.fullName.split(' ')[0]}! Ya pasaron unas semanas desde tu ultima visita a ${salon}. ¿Te agendo el retoque?`,
+                )}
+              >
+                Recordar
+              </a>
+            </div>
+          ))}
+        </section>
       )}
 
       <input

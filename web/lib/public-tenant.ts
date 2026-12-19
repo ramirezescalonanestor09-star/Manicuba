@@ -24,6 +24,7 @@ export interface TenantPublic {
     coverImage: string | null;
   }>;
   galleryItems: Array<{ id: string; storageKey: string; caption: string | null }>;
+  careTips: Array<{ id: number; title: string; body: string }>;
 }
 
 // cache(): layout, pagina y metadatos comparten una sola consulta por peticion.

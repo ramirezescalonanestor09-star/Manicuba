@@ -20,6 +20,13 @@ class TenantSerializer(serializers.ModelSerializer):
     availableNowUntil = serializers.DateTimeField(source="available_now_until", read_only=True)
     availableNowNote = serializers.CharField(source="available_now_note", read_only=True)
     phoneE164 = serializers.CharField(source="phone_e164", read_only=True)
+    retouchDays = serializers.IntegerField(source="retouch_days", required=False, min_value=7, max_value=120)
+    birthdayDiscount = serializers.IntegerField(
+        source="birthday_discount", required=False, min_value=0, max_value=100
+    )
+    referralPoints = serializers.IntegerField(
+        source="referral_points", required=False, min_value=0, max_value=20
+    )
     brandTheme = serializers.ChoiceField(
         source="brand_theme", choices=BrandTheme.choices, required=False
     )
@@ -30,7 +37,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "id", "slug", "businessName", "ownerName", "phoneE164", "email", "bio",
             "defaultCurrency", "timezone", "loyaltyEvery", "loyaltyDiscount",
             "ratesCupPerUsd", "ratesMlcPerUsd", "availableNowUntil", "availableNowNote",
-            "brandTheme",
+            "brandTheme", "retouchDays", "birthdayDiscount", "referralPoints",
         )
         read_only_fields = ("id", "slug", "email")
 

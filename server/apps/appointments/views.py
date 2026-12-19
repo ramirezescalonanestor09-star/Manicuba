@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db import connection
+from django.db.models import F
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -80,6 +81,13 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             )
         appt.status = new
         appt.save()
+        # Se libero un hueco futuro: se le ofrece a quienes estan en lista de espera.
+        if new == AppointmentStatus.CANCELLED and appt.start_at > timezone.now():
+            from apps.engagement.models import WaitlistEntry
+
+            WaitlistEntry.objects.exclude(client_id=appt.client_id).update(
+                offered_start_at=appt.start_at, offered_at=timezone.now()
+            )
         log_action(
             tenant=connection.tenant, user=request.user,
             action="STATUS", entity="Appointment", entity_id=appt.id,
@@ -109,9 +117,44 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         if not already_paid:
             appt.client.loyalty_points = (appt.client.loyalty_points or 0) + 1
             appt.client.save(update_fields=["loyalty_points"])
+            # "Invita a una amiga": al completar su primera cita, premia a quien la invito.
+            c = appt.client
+            if c.referred_by_id and not c.referral_rewarded_at:
+                from apps.clients.models import Client
+
+                Client.objects.filter(pk=c.referred_by_id).update(
+                    loyalty_points=F("loyalty_points") + connection.tenant.referral_points
+                )
+                c.referral_rewarded_at = timezone.now()
+                c.save(update_fields=["referral_rewarded_at"])
         log_action(
             tenant=connection.tenant, user=request.user,
             action="PAY", entity="Appointment", entity_id=appt.id,
             metadata={"amount": str(appt.amount_paid), "currency": appt.currency},
         )
         return Response(AppointmentSerializer(appt).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["post", "delete"])
+    def photo(self, request, pk=None):
+        """Foto del resultado de la cita (multipart `image`). DELETE la quita."""
+        from apps.common.images import process_upload
+
+        appt = self.get_object()
+        if request.method == "DELETE":
+            if appt.result_photo:
+                appt.result_photo.delete(save=False)
+            appt.result_photo = None
+            appt.save(update_fields=["result_photo"])
+            return Response(AppointmentSerializer(appt).data)
+        f = request.FILES.get("image")
+        if not f:
+            return Response(
+                {"detail": "Falta la foto", "code": "missing_image"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        processed = process_upload(f.read(), filename_hint=f.name)
+        if appt.result_photo:
+            appt.result_photo.delete(save=False)
+        appt.result_photo = processed.content
+        appt.save(update_fields=["result_photo"])
+        return Response(AppointmentSerializer(appt).data)

@@ -47,16 +47,21 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
     quote = QuoteSerializer(read_only=True)
     client = serializers.SerializerMethodField(read_only=True)
     service = serializers.SerializerMethodField(read_only=True)
+    inspiration = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = ServiceRequest
         fields = (
             "id", "publicToken", "description", "allergiesNote",
             "budgetEstimate", "preferredCurrency", "preferredChannel",
-            "requestedSlot", "status", "images", "quote", "client", "service",
+            "requestedSlot", "status", "images", "quote", "client", "service", "inspiration",
             "createdAt",
         )
         read_only_fields = fields
+
+    def get_inspiration(self, obj):
+        g = obj.inspiration
+        return {"id": g.id, "storageKey": g.image.name, "caption": g.caption} if g else None
 
     def get_client(self, obj):
         c = obj.client
@@ -84,6 +89,8 @@ class PublicRequestCreateSerializer(serializers.Serializer):
     )
     requestedSlot = serializers.DateTimeField(required=False, allow_null=True)
     serviceId = serializers.IntegerField(required=False, allow_null=True)
+    inspirationId = serializers.IntegerField(required=False, allow_null=True)
+    ref = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=20)
     consentContact = serializers.BooleanField()
 
     def validate_consentContact(self, value: bool) -> bool:
@@ -120,6 +127,11 @@ class PublicTenantSerializer(serializers.Serializer):
     availableNowNote = serializers.CharField(source="available_now_note", allow_blank=True)
     services = serializers.SerializerMethodField()
     galleryItems = serializers.SerializerMethodField()
+    careTips = serializers.SerializerMethodField()
+
+    def get_careTips(self, tenant):
+        from apps.engagement.models import CareTip
+        return [{"id": t.id, "title": t.title, "body": t.body} for t in CareTip.objects.all()[:12]]
 
     def get_services(self, tenant):
         from apps.services.models import Service

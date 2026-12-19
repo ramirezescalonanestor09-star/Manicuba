@@ -57,6 +57,8 @@ class ClientViewSet(viewsets.ModelViewSet):
                 "client": ClientSerializer(client).data,
                 # Para que la manicuri le envie su enlace personal ("Mis citas").
                 "accessToken": client.ensure_access_token(),
+                "referredCount": client.referrals.count(),
+                "referredBy": client.referred_by.full_name if client.referred_by_id else None,
                 "stats": {
                     "completedAppointments": completed,
                     "totalAppointments": len(appointments),
@@ -74,3 +76,42 @@ class ClientViewSet(viewsets.ModelViewSet):
         """Renueva el enlace personal: el anterior deja de funcionar (telefono perdido)."""
         client = self.get_object()
         return Response({"accessToken": client.rotate_access_token()})
+
+    @action(detail=False, methods=["get"])
+    def reminders(self, request):
+        """Clientas a las que conviene escribir: les toca retoque o cumplen pronto."""
+        from django.db import connection
+        from django.db.models import Max, Q
+        from django.utils import timezone
+
+        from apps.requests.views import _birthday_soon
+
+        tenant = connection.tenant
+        now = timezone.now()
+        today = timezone.localdate()
+        qs = Client.objects.annotate(
+            last_visit=Max(
+                "appointments__start_at",
+                filter=Q(appointments__status="COMPLETED", appointments__start_at__lte=now),
+            ),
+            next_visit=Max(
+                "appointments__start_at",
+                filter=Q(appointments__status__in=["PENDING", "CONFIRMED"], appointments__start_at__gt=now),
+            ),
+        )
+        retouch, birthdays = [], []
+        for c in qs:
+            base = {"id": c.id, "fullName": c.full_name, "phoneE164": c.phone_e164}
+            if c.last_visit and not c.next_visit:
+                days = (now - c.last_visit).days
+                if tenant.retouch_days <= days <= tenant.retouch_days * 4:
+                    retouch.append({**base, "daysSinceLastVisit": days})
+            if _birthday_soon(c.birthday, today):
+                birthdays.append({**base, "birthday": c.birthday.strftime("%m-%d")})
+        retouch.sort(key=lambda r: r["daysSinceLastVisit"])
+        return Response({
+            "retouch": retouch,
+            "birthdays": birthdays,
+            "retouchDays": tenant.retouch_days,
+            "birthdayDiscount": tenant.birthday_discount,
+        })
