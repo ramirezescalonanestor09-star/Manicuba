@@ -1,6 +1,8 @@
 """URLs del schema del tenant: todo lo que es propio de una manicuri."""
 from __future__ import annotations
 
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 
 from apps.common.views import HealthView
@@ -21,3 +23,7 @@ urlpatterns = [
     path("api/notifications/", include("apps.notifications.urls")),
     path("api/public/", include("apps.requests.urls_public")),
 ]
+
+# En desarrollo Django sirve los archivos subidos; en produccion lo hace nginx.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

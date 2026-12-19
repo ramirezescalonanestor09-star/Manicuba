@@ -15,6 +15,7 @@ import { api, SITE_URL } from '@/lib/api';
 import { loadSession } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
+import { fmtDate, statusLabel } from '@/lib/format';
 
 interface RequestFull {
   id: string;
@@ -132,7 +133,7 @@ export default function RequestDetail() {
           amountFormatted: formatAmount(data.quote.amount, data.quote.currency),
           publicUrl,
           validUntil: data.quote.validUntil
-            ? new Date(data.quote.validUntil).toLocaleDateString('es-CU')
+            ? fmtDate(data.quote.validUntil)
             : undefined,
           customMessage: data.quote.message ?? undefined,
         })
@@ -142,7 +143,7 @@ export default function RequestDetail() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs uppercase text-primary">Solicitud {data.status}</p>
+          <p className="text-xs uppercase text-primary">Solicitud · {statusLabel(data.status)}</p>
           <h1 className="text-2xl font-bold text-primary">{data.client.fullName}</h1>
           <p className="text-sm text-fg-soft">{data.client.phoneE164}</p>
         </div>

@@ -13,11 +13,12 @@ class AttachmentSerializer(serializers.ModelSerializer):
 
 class MessageSerializer(serializers.ModelSerializer):
     fromType = serializers.CharField(source="from_type")
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
     attachments = AttachmentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Message
-        fields = ("id", "fromType", "body", "created_at", "attachments")
+        fields = ("id", "fromType", "body", "createdAt", "attachments")
 
 
 class ThreadSerializer(serializers.ModelSerializer):

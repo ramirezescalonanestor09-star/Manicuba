@@ -78,10 +78,10 @@ class RequestViewSet(viewsets.ReadOnlyModelViewSet):
         log_action(
             tenant=connection.tenant, user=request.user,
             action="CREATE_QUOTE", entity="Quote", entity_id=quote.id,
-            metadata={"amount": str(quote.amount), "currency": quote.currency},
+            metadata={"amount": float(quote.amount), "currency": quote.currency},
         )
         public_url = f"{settings.WEB_PUBLIC_URL}/r/{obj.public_token}"
-        return Response({"quote": {"id": quote.id, "amount": str(quote.amount), "currency": quote.currency},
+        return Response({"quote": {"id": quote.id, "amount": float(quote.amount), "currency": quote.currency},
                          "preview": {"publicUrl": public_url}})
 
 

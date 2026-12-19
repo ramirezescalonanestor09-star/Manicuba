@@ -26,7 +26,11 @@ def schedule_appointment_reminder(appointment_id: int, start_at: datetime) -> st
     from django.db import connection
 
     schema = connection.schema_name  # type: ignore[attr-defined]
-    result = send_appointment_reminder.apply_async(args=[appointment_id, schema], eta=eta)
+    try:
+        result = send_appointment_reminder.apply_async(args=[appointment_id, schema], eta=eta)
+    except Exception as exc:
+        logger.warning("no se pudo programar el recordatorio de la cita %s: %s", appointment_id, exc)
+        return None
     return result.id
 
 

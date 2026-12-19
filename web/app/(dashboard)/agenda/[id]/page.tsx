@@ -18,6 +18,7 @@ import {
 import { api } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
+import { fmtDateTime, fmtTime, statusLabel } from '@/lib/format';
 
 interface Appt {
   id: string;
@@ -119,21 +120,18 @@ export default function AppointmentDetail() {
       </Link>
 
       <header>
-        <span className={STATUS_CHIP[data.status] ?? 'chip'}>{data.status}</span>
+        <span className={STATUS_CHIP[data.status] ?? 'chip'}>{statusLabel(data.status)}</span>
         <h1 className="mt-3 font-display text-3xl font-bold tracking-tight">
           {data.client.fullName}
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-soft">
           <span className="inline-flex items-center gap-1.5">
             <Calendar size={14} />
-            {new Date(data.startAt).toLocaleString('es-CU')}
+            {fmtDateTime(data.startAt)}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock size={14} />
-            {new Date(data.endAt).toLocaleTimeString('es-CU', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
+            {fmtTime(data.endAt)}
           </span>
           {data.service && (
             <span className="inline-flex items-center gap-1.5">

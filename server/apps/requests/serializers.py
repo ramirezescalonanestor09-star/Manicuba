@@ -42,6 +42,7 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
     )
     preferredCurrency = serializers.CharField(source="preferred_currency", read_only=True)
     preferredChannel = serializers.CharField(source="preferred_channel", read_only=True)
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
     images = RequestImageSerializer(many=True, read_only=True)
     quote = QuoteSerializer(read_only=True)
     client = serializers.SerializerMethodField(read_only=True)
@@ -53,7 +54,7 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
             "id", "publicToken", "description", "allergiesNote",
             "budgetEstimate", "preferredCurrency", "preferredChannel",
             "requestedSlot", "status", "images", "quote", "client", "service",
-            "created_at",
+            "createdAt",
         )
         read_only_fields = fields
 
@@ -125,9 +126,9 @@ class PublicTenantSerializer(serializers.Serializer):
             {
                 "id": s.id, "name": s.name, "description": s.description,
                 "durationMin": s.duration_min,
-                "priceCUP": str(s.price_cup) if s.price_cup else None,
-                "priceMLC": str(s.price_mlc) if s.price_mlc else None,
-                "priceUSD": str(s.price_usd) if s.price_usd else None,
+                "priceCUP": float(s.price_cup) if s.price_cup is not None else None,
+                "priceMLC": float(s.price_mlc) if s.price_mlc is not None else None,
+                "priceUSD": float(s.price_usd) if s.price_usd is not None else None,
                 "coverImage": s.cover_image.url if s.cover_image else None,
             }
             for s in Service.objects.filter(active=True)

@@ -145,7 +145,11 @@ def notify(
             delivery.sent_at = timezone.now()
             delivery.save(update_fields=["status", "sent_at"])
         else:
-            dispatch_delivery.delay(delivery.id, connection.schema_name)
+            try:
+                dispatch_delivery.delay(delivery.id, connection.schema_name)
+            except Exception as exc:
+                # Broker caido: la entrega queda PENDING y no rompe la peticion.
+                logger.warning("no se pudo encolar la entrega %s: %s", delivery.id, exc)
 
     _push_event_realtime(event)
     return event

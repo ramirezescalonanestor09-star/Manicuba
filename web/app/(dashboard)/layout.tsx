@@ -9,6 +9,7 @@ import {
   Home,
   Image as ImageIcon,
   LogOut,
+  Menu,
   MessageSquare,
   PiggyBank,
   Scissors,
@@ -33,15 +34,20 @@ const NAV = [
   { href: '/ajustes', label: 'Ajustes', icon: Settings },
 ];
 
-const MOBILE_NAV = NAV.filter((n) =>
-  ['/dashboard', '/solicitudes', '/agenda', '/clientas', '/ajustes'].includes(n.href),
-);
+const MOBILE_PRIMARY = ['/dashboard', '/solicitudes', '/agenda', '/clientas'];
+const MOBILE_NAV = NAV.filter((n) => MOBILE_PRIMARY.includes(n.href));
+const MOBILE_MORE = NAV.filter((n) => !MOBILE_PRIMARY.includes(n.href));
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const s = loadSession();
@@ -152,8 +158,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            aria-expanded={moreOpen}
+            className={
+              'flex min-w-[64px] flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-medium transition ' +
+              (moreOpen || MOBILE_MORE.some((n) => isActive(n.href))
+                ? 'text-primary'
+                : 'text-fg-muted hover:text-fg-soft')
+            }
+          >
+            <Menu size={20} />
+            Mas
+          </button>
         </div>
       </nav>
+
+      {/* Hoja "Mas" (movil): el resto de secciones */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-20 md:hidden" onClick={() => setMoreOpen(false)}>
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+          <div
+            className="animate-fade-up absolute inset-x-3 bottom-20 rounded-3xl border border-border bg-surface p-3 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="grid grid-cols-3 gap-2">
+              {MOBILE_MORE.map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className={
+                    'flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-xs font-medium transition ' +
+                    (isActive(href) ? 'bg-primary text-white' : 'bg-surface-2 text-fg-soft')
+                  }
+                >
+                  <Icon size={22} />
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

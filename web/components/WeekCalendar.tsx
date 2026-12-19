@@ -1,4 +1,5 @@
 'use client';
+import { fmtTime } from '@/lib/format';
 
 interface Appt {
   id: string;
@@ -106,10 +107,7 @@ function RowFragment({
                 }
                 title={`${a.client.fullName}${a.service ? ' · ' + a.service.name : ''}`}
               >
-                {new Date(a.startAt).toLocaleTimeString('es-CU', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}{' '}
+                {fmtTime(a.startAt)}{' '}
                 {a.client.fullName}
               </button>
             ))}

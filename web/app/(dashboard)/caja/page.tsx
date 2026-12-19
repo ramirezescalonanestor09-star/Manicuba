@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { fmtDate } from '@/lib/format';
 
 interface Expense {
   id: string;
@@ -197,7 +198,7 @@ export default function CajaPage() {
                 {e.category ? ` · ${e.category}` : ''}
               </p>
               <p className="text-sm text-fg-muted">
-                {new Date(e.date).toLocaleDateString('es-CU')}
+                {fmtDate(e.date)}
                 {e.description ? ` · ${e.description}` : ''}
               </p>
             </div>

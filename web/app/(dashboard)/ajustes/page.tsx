@@ -194,6 +194,7 @@ interface Preference {
 }
 
 const ALL_CHANNELS = ['INAPP', 'EMAIL', 'SMS', 'PUSH'] as const;
+const CHANNEL_LABELS: Record<string, string> = { INAPP: 'App', EMAIL: 'Correo', SMS: 'SMS', PUSH: 'Push' };
 
 const EVENT_LABELS: Record<string, string> = {
   NEW_REQUEST: 'Nueva solicitud entrante',
@@ -202,11 +203,11 @@ const EVENT_LABELS: Record<string, string> = {
   QUOTE_REJECTED: 'Cotizacion rechazada',
   PAYMENT_RECORDED: 'Pago registrado',
   UPCOMING_REMINDER_OPERATOR: 'Recordatorio de cita (operadora)',
-  QUOTE_RECEIVED: '[clienta] Cotizacion recibida',
-  APPOINTMENT_CONFIRMED: '[clienta] Cita confirmada',
-  APPOINTMENT_CANCELLED: '[clienta] Cita cancelada',
-  APPOINTMENT_RESCHEDULED: '[clienta] Cita reagendada',
-  UPCOMING_REMINDER_CLIENT: '[clienta] Recordatorio',
+  QUOTE_RECEIVED: 'A la clienta: cotizacion recibida',
+  APPOINTMENT_CONFIRMED: 'A la clienta: cita confirmada',
+  APPOINTMENT_CANCELLED: 'A la clienta: cita cancelada',
+  APPOINTMENT_RESCHEDULED: 'A la clienta: cita reagendada',
+  UPCOMING_REMINDER_CLIENT: 'A la clienta: recordatorio',
 };
 
 function NotificationsSection() {
@@ -290,12 +291,12 @@ function NotificationsSection() {
         <p className="mt-4 text-sm text-fg-muted">Cargando preferencias...</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
+          <table className="w-full text-xs sm:text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-fg-muted">
                 <th className="py-2 pr-2">Evento</th>
                 {ALL_CHANNELS.map((c) => (
-                  <th key={c} className="px-2 py-2 text-center">{c}</th>
+                  <th key={c} className="px-1 py-2 text-center">{CHANNEL_LABELS[c]}</th>
                 ))}
                 <th className="pl-2 text-right">Activo</th>
               </tr>
@@ -305,7 +306,7 @@ function NotificationsSection() {
                 <tr key={p.eventType} className="border-t border-border">
                   <td className="py-2 pr-2">{EVENT_LABELS[p.eventType] ?? p.eventType}</td>
                   {ALL_CHANNELS.map((c) => (
-                    <td key={c} className="px-2 py-2 text-center">
+                    <td key={c} className="px-1 py-2 text-center">
                       <input
                         type="checkbox"
                         className="h-4 w-4 accent-primary"

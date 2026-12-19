@@ -11,7 +11,6 @@ import {
 } from '@/lib/notifications';
 
 const POLL_MS = 30_000;
-const PANEL_WIDTH = 340;
 
 const TYPE_ICON: Record<string, string> = {
   NEW_REQUEST: '📷',
@@ -124,8 +123,7 @@ export function NotificationBell() {
 
       {open && (
         <div
-          className="animate-fade-up absolute right-0 top-full mt-2 overflow-hidden rounded-3xl border border-border bg-surface shadow-xl"
-          style={{ width: PANEL_WIDTH }}
+          className="animate-fade-up fixed inset-x-3 top-16 z-40 overflow-hidden rounded-3xl border border-border bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[340px]"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="font-semibold">Notificaciones</p>

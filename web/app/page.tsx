@@ -24,11 +24,13 @@ export default function HomePage() {
             <span className="text-lg font-bold tracking-tight">Manicuba</span>
           </Link>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Link href="/login" className="btn-ghost text-sm">
+            <span className="hidden sm:inline-flex">
+              <ThemeToggle />
+            </span>
+            <Link href="/login" className="btn-ghost whitespace-nowrap px-3 text-sm">
               Entrar
             </Link>
-            <Link href="/registro" className="btn-primary text-sm">
+            <Link href="/registro" className="btn-primary whitespace-nowrap px-3 text-sm">
               Crear cuenta
             </Link>
           </div>

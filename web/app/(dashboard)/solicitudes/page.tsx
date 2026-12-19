@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { api } from '@/lib/api';
 import { CardSkeleton, EmptyState } from '@/components/UI';
+import { fmtDateTime, statusLabel } from '@/lib/format';
 
 interface Item {
   id: string;
@@ -81,11 +82,11 @@ export default function SolicitudesList() {
             <div className="flex-1">
               <div className="flex items-center justify-between">
                 <p className="font-semibold text-fg">{r.client.fullName}</p>
-                <span className="text-xs uppercase text-primary">{r.status}</span>
+                <span className="text-xs uppercase text-primary">{statusLabel(r.status)}</span>
               </div>
               <p className="mt-1 text-sm text-fg-soft line-clamp-2">{r.description}</p>
               <p className="mt-1 text-xs text-fg-muted">
-                {new Date(r.createdAt).toLocaleString('es-CU')}
+                {fmtDateTime(r.createdAt)}
                 {r.quote ? ` · ${r.quote.amount} ${r.quote.currency}` : ''}
               </p>
             </div>

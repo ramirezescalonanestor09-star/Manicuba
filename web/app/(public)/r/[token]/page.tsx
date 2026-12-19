@@ -14,6 +14,7 @@ import { API_URL } from '@/lib/api';
 import { ClientChat } from '@/components/ClientChat';
 import { QuoteDecision } from '@/components/QuoteDecision';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { fmtDateTime, fmtDate } from '@/lib/format';
 
 interface PublicRequest {
   id: string;
@@ -96,7 +97,7 @@ export default async function PublicRequestPage({
           {request.requestedSlot && (
             <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-fg-muted">
               <Clock size={12} />
-              Solicitado para {new Date(request.requestedSlot).toLocaleString('es-CU')}
+              Solicitado para {fmtDateTime(request.requestedSlot)}
             </p>
           )}
           {request.images.length > 0 && (
@@ -130,7 +131,7 @@ export default async function PublicRequestPage({
               </p>
               {request.quote.validUntil && (
                 <p className="mt-2 text-xs text-fg-muted">
-                  Valida hasta {new Date(request.quote.validUntil).toLocaleDateString('es-CU')}
+                  Valida hasta {fmtDate(request.quote.validUntil)}
                 </p>
               )}
             </div>

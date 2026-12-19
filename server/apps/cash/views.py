@@ -61,9 +61,9 @@ class CashReportView(APIView):
         return Response(
             {
                 "count": qs_appts.count(),
-                "income": {k: str(v) for k, v in income.items()},
-                "tips": {k: str(v) for k, v in tips.items()},
-                "expenses": {k: str(v) for k, v in expenses.items()},
-                "net": {k: str(v) for k, v in net.items()},
+                "income": {k: float(v) for k, v in income.items()},
+                "tips": {k: float(v) for k, v in tips.items()},
+                "expenses": {k: float(v) for k, v in expenses.items()},
+                "net": {k: float(v) for k, v in net.items()},
             }
         )

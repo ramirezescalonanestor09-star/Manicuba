@@ -16,6 +16,7 @@ import {
 import { api, SITE_URL } from '@/lib/api';
 import { loadSession } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
+import { fmtDateTime, statusLabel } from '@/lib/format';
 
 interface Stats {
   pendingRequests: number;
@@ -91,7 +92,7 @@ function AvailableNowCard() {
       </div>
       {active && until ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
-          <span>Activo hasta {new Date(until).toLocaleString('es-CU')}</span>
+          <span>Activo hasta {fmtDateTime(until)}</span>
           <button onClick={deactivate} className="btn-ghost text-xs">
             Desactivar
           </button>
@@ -168,7 +169,7 @@ export default function DashboardHome() {
         </div>
         <div className="p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-xl bg-surface-2 px-3 py-2 text-sm text-primary">
+            <code className="min-w-0 basis-full truncate rounded-xl bg-surface-2 px-3 py-2 text-sm text-primary sm:flex-1 sm:basis-0">
               {publicLink}
             </code>
             <button
@@ -239,7 +240,7 @@ export default function DashboardHome() {
                 <p className="truncate font-semibold">{r.client.fullName}</p>
                 <p className="truncate text-sm text-fg-soft">{r.description}</p>
               </div>
-              <span className="chip-primary shrink-0">{r.status}</span>
+              <span className="chip-primary shrink-0">{statusLabel(r.status)}</span>
             </Link>
           ))}
         </div>
@@ -261,11 +262,11 @@ export default function DashboardHome() {
               <div className="min-w-0">
                 <p className="truncate font-semibold">{a.client.fullName}</p>
                 <p className="truncate text-sm text-fg-soft">
-                  {new Date(a.startAt).toLocaleString('es-CU')}
+                  {fmtDateTime(a.startAt)}
                   {a.service ? ` · ${a.service.name}` : ''}
                 </p>
               </div>
-              <span className="chip-success shrink-0">{a.status}</span>
+              <span className="chip-success shrink-0">{statusLabel(a.status)}</span>
             </div>
           ))}
         </div>
