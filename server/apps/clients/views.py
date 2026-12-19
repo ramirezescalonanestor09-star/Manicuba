@@ -55,6 +55,8 @@ class ClientViewSet(viewsets.ModelViewSet):
         return Response(
             {
                 "client": ClientSerializer(client).data,
+                # Para que la manicuri le envie su enlace personal ("Mis citas").
+                "accessToken": client.ensure_access_token(),
                 "stats": {
                     "completedAppointments": completed,
                     "totalAppointments": len(appointments),
@@ -66,3 +68,9 @@ class ClientViewSet(viewsets.ModelViewSet):
                 "requests": ServiceRequestSerializer(requests, many=True).data,
             }
         )
+
+    @action(detail=True, methods=["post"], url_path="reset-access")
+    def reset_access(self, request, pk=None):
+        """Renueva el enlace personal: el anterior deja de funcionar (telefono perdido)."""
+        client = self.get_object()
+        return Response({"accessToken": client.rotate_access_token()})

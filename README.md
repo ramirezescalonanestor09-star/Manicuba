@@ -105,6 +105,18 @@ La pagina publica `/m/<slug>` se instala como la app de ese salon, no como Manic
   paletas en `web/lib/brand.ts`). El panel de la manicuri conserva los colores de Manicuba.
 - La pagina invita a la clienta a guardarla: boton de instalar en Android y pasos en iPhone.
 
+### "Mis citas" de la clienta (sin contrasena)
+
+- Pantalla `/m/<slug>/mis-citas` con sus proximas citas, solicitudes en curso, historial y puntos.
+- `POST /api/public/me/` con `{clientKey?, requestTokens?}`. Con la llave personal
+  (`Client.access_token`) devuelve todo su historial; sin ella, solo las solicitudes hechas
+  desde ese telefono. Nunca devuelve notas privadas, alergias ni telefono.
+- Una clienta nueva recibe su llave al agendar. Si el telefono ya existia en el salon, el
+  formulario publico no entrega la llave ni modifica la ficha (cualquiera puede escribir un
+  numero ajeno): la manicuri le envia su enlace personal desde la ficha de la clienta
+  (`/m/<slug>/mis-citas#k=<llave>`), y puede renovarlo si se pierde el telefono
+  (`POST /api/clients/<id>/reset-access/`).
+
 ## Sistema de notificaciones
 
 Cobertura de eventos:

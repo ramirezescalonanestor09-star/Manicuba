@@ -9,16 +9,21 @@ import {
   ChevronLeft,
   Heart,
   Mail,
+  KeyRound,
   MessageCircle,
   Phone,
 } from 'lucide-react';
 
-import { api } from '@/lib/api';
+import { api, SITE_URL } from '@/lib/api';
+import { loadSession } from '@/lib/auth';
+import { whatsappLink } from '@/lib/share-links';
+import { useToast } from '@/components/Toast';
 import { fmtDate, fmtDateTime, statusLabel } from '@/lib/format';
 import { EmptyState, Skeleton } from '@/components/UI';
 import { useReloadOnReconnect } from '@/components/SyncStatus';
 
 interface History {
+  accessToken: string;
   client: {
     id: number;
     fullName: string;
@@ -68,6 +73,7 @@ export default function ClientaDetail() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<History | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   function load() {
     api<History>(`/clients/${params.id}/history`)
@@ -93,6 +99,30 @@ export default function ClientaDetail() {
   const { client, stats, appointments, requests } = data;
   const paid = Object.entries(stats.paid);
   const waNumber = client.phoneE164.replace(/\D/g, '');
+  const session = loadSession();
+  const personalLink = `${SITE_URL}/m/${session?.tenant.slug}/mis-citas#k=${data.accessToken}`;
+  const linkMessage = `Hola ${client.fullName.split(' ')[0]}! Este es tu enlace personal de ${session?.tenant.businessName}. Abrelo y guardalo en tu telefono para ver tus citas y tus puntos:\n${personalLink}`;
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(personalLink);
+      toast.success('Enlace copiado');
+    } catch {
+      toast.error('No se pudo copiar');
+    }
+  }
+
+  async function resetLink() {
+    try {
+      const res = await api<{ accessToken: string }>(`/clients/${client.id}/reset-access`, {
+        method: 'POST',
+      });
+      setData({ ...data!, accessToken: res.accessToken });
+      toast.success('Enlace renovado: el anterior ya no funciona');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo renovar');
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -130,6 +160,32 @@ export default function ClientaDetail() {
           </Link>
         </div>
       </header>
+
+      <section className="card space-y-3">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <KeyRound size={16} className="text-primary" /> Enlace personal de la clienta
+        </h2>
+        <p className="text-sm text-fg-soft">
+          Con este enlace ve sus citas, cotizaciones y puntos en tu app, sin contrasena. Enviaselo
+          solo a ella.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={whatsappLink(client.phoneE164, linkMessage)}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-primary text-sm"
+          >
+            <MessageCircle size={14} /> Enviar por WhatsApp
+          </a>
+          <button onClick={copyLink} className="btn-ghost text-sm">
+            Copiar enlace
+          </button>
+          <button onClick={resetLink} className="btn-ghost text-sm">
+            Renovar enlace
+          </button>
+        </div>
+      </section>
 
       {client.allergies && (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">

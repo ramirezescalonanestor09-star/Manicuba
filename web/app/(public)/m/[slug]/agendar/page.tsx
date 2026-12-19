@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { API_URL, SITE_URL } from '@/lib/api';
+import { rememberRequest, saveClientKey } from '@/lib/me';
 
 interface FormState {
   fullName: string;
@@ -89,7 +90,7 @@ export default function AgendarPage() {
       fd.append('payload', JSON.stringify(payload));
       files.forEach((f) => fd.append('images', f));
 
-      const res = await fetch(`${API_URL}/api/public/tenants/${params.slug}/requests`, {
+      const res = await fetch(`${API_URL}/api/public/tenants/${params.slug}/requests/`, {
         method: 'POST',
         body: fd,
       });
@@ -98,6 +99,9 @@ export default function AgendarPage() {
         throw new Error(text);
       }
       const json = await res.json();
+      // Este telefono queda reconocido: la solicitud aparecera en "Mis citas".
+      rememberRequest(json.publicToken);
+      if (json.clientKey) saveClientKey(json.clientKey);
       setDone({ token: json.publicToken });
       setTimeout(() => router.push(`/r/${json.publicToken}`), 1800);
     } catch (err) {
@@ -137,7 +141,7 @@ export default function AgendarPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-20 pt-6 md:px-6">
+      <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 md:px-6">
         <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
           Cuentanos <span className="heading-grad">tu inspiracion</span>
         </h1>

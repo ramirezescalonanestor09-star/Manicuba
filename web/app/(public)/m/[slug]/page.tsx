@@ -32,7 +32,7 @@ export default async function PublicTenantPage({
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 md:px-6">
+      <main className="mx-auto max-w-3xl px-4 pb-28 pt-8 md:px-6">
         {/* Hero */}
         <section className="animate-fade-up text-center">
           <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-primary to-accent text-3xl font-bold text-white shadow-lg">

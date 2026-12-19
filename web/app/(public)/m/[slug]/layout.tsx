@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
 import { BrandStyle } from '@/components/BrandStyle';
+import { SalonTabs } from '@/components/SalonTabs';
 import { getPublicTenant, salonAppMetadata, salonThemeColor } from '@/lib/public-tenant';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -27,6 +28,7 @@ export default async function SalonLayout({
     <>
       {tenant && <BrandStyle theme={tenant.brandTheme} />}
       {children}
+      {tenant && <SalonTabs slug={tenant.slug} />}
     </>
   );
 }

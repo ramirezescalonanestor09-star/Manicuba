@@ -127,20 +127,15 @@ class PublicRequestCreateView(APIView):
             return Response({"detail": "Maximo 5 fotos"}, status=400)
 
         phone = normalize_phone(data["phone"])
-        client, _ = Client.objects.get_or_create(
+        client, client_created = Client.objects.get_or_create(
             phone_e164=phone,
             defaults={"full_name": data["fullName"], "email": data.get("email", "") or ""},
         )
-        # Si existe, actualiza nombre/email por si cambio.
-        changed = False
-        if client.full_name != data["fullName"]:
-            client.full_name = data["fullName"]
-            changed = True
-        if data.get("email") and client.email != data["email"]:
+        # Si ya existia no se toca su ficha: cualquiera puede escribir un telefono
+        # ajeno en el formulario publico. Solo se completa el correo si faltaba.
+        if not client_created and data.get("email") and not client.email:
             client.email = data["email"]
-            changed = True
-        if changed:
-            client.save()
+            client.save(update_fields=["email"])
 
         with transaction.atomic():
             req = ServiceRequest.objects.create(
@@ -174,6 +169,10 @@ class PublicRequestCreateView(APIView):
                 "publicToken": req.public_token,
                 "threadToken": thread.public_token if hasattr(thread, "public_token") else None,
                 "publicUrl": f"{settings.WEB_PUBLIC_URL}/r/{req.public_token}",
+                # Llave de "Mis citas": solo para una clienta nueva. Si el telefono ya
+                # existia, este dispositivo ve solo esta solicitud hasta que la manicuri
+                # le envie su enlace personal (evita ver el historial de otra persona).
+                "clientKey": client.ensure_access_token() if client_created else None,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -256,3 +255,83 @@ class PublicDecisionView(APIView):
             entity_id=req.id, metadata={"appointmentId": appt.id},
         )
         return Response({"status": "ACCEPTED", "appointmentId": appt.id})
+
+
+class PublicMeView(APIView):
+    """POST /api/public/me/: lo que la clienta ve en "Mis citas".
+
+    Body: {clientKey?, requestTokens?: [..]}. Con la llave personal ve todo su
+    historial; sin ella, solo las solicitudes hechas desde ese telefono (y sus
+    citas). Nunca devuelve notas privadas ni datos de otras clientas.
+    """
+
+    permission_classes = [AllowAny]
+    throttle_scope = "public_read"
+
+    def post(self, request):
+        from apps.appointments.models import Appointment
+
+        tenant = connection.tenant  # type: ignore[attr-defined]
+        key = request.data.get("clientKey")
+        tokens = request.data.get("requestTokens") or []
+        if not isinstance(tokens, list):
+            tokens = []
+        tokens = [t for t in tokens if isinstance(t, str)][:50]
+
+        client = None
+        if isinstance(key, str) and key:
+            client = Client.objects.filter(access_token=key).first()
+
+        reqs = ServiceRequest.objects.select_related("service", "quote").prefetch_related("images")
+        appts = Appointment.objects.select_related("service", "request")
+        if client:
+            reqs = reqs.filter(client=client)
+            appts = appts.filter(client=client)
+        elif tokens:
+            reqs = reqs.filter(public_token__in=tokens)
+            appts = appts.filter(request__public_token__in=tokens)
+        else:
+            reqs = reqs.none()
+            appts = appts.none()
+
+        def req_data(r):
+            quote = getattr(r, "quote", None)
+            first = next(iter(r.images.all()), None)
+            return {
+                "publicToken": r.public_token,
+                "status": r.status,
+                "description": r.description,
+                "createdAt": r.created_at,
+                "serviceName": r.service.name if r.service_id else None,
+                "image": first.image.name if first else None,
+                "quote": {
+                    "amount": float(quote.amount),
+                    "currency": quote.currency,
+                    "validUntil": quote.valid_until,
+                } if quote else None,
+            }
+
+        def appt_data(a):
+            return {
+                "id": a.id,
+                "startAt": a.start_at,
+                "endAt": a.end_at,
+                "status": a.status,
+                "serviceName": a.service.name if a.service_id else None,
+                "priceFinal": float(a.price_final) if a.price_final is not None else None,
+                "currency": a.currency,
+                "paid": a.paid_at is not None,
+                "amountPaid": float(a.amount_paid) if a.paid_at and a.amount_paid is not None else None,
+                "requestToken": a.request.public_token if a.request_id else None,
+            }
+
+        return Response({
+            "full": client is not None,
+            "client": {
+                "fullName": client.full_name,
+                "loyaltyPoints": client.loyalty_points,
+            } if client else None,
+            "loyalty": {"every": tenant.loyalty_every, "discount": tenant.loyalty_discount},
+            "appointments": [appt_data(a) for a in appts.order_by("-start_at")[:100]],
+            "requests": [req_data(r) for r in reqs.order_by("-created_at")[:100]],
+        })
