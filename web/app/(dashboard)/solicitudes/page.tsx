@@ -14,6 +14,7 @@ interface Item {
   createdAt: string;
   client: { fullName: string; phoneE164: string };
   images: Array<{ storageKey: string }>;
+  inspiration?: { storageKey: string } | null;
   quote: { amount: number; currency: string } | null;
 }
 
@@ -70,9 +71,9 @@ export default function SolicitudesList() {
             href={`/solicitudes/${r.id}`}
             className="card flex gap-3 hover:shadow-md"
           >
-            {r.images[0] ? (
+            {(r.images[0] ?? r.inspiration) ? (
               <img
-                src={`/files/${r.images[0].storageKey}`}
+                src={`/files/${(r.images[0] ?? r.inspiration)!.storageKey}`}
                 className="h-20 w-20 flex-shrink-0 rounded-xl object-cover"
                 alt=""
               />
