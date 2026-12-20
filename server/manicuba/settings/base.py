@@ -84,6 +84,10 @@ TENANT_APPS = [
     "apps.engagement",
 ]
 
+# Sin cola de tareas (TASKS_SYNC=1) no hace falta celery-beat ni sus dependencias.
+if env_bool("TASKS_SYNC", False):
+    SHARED_APPS.remove("django_celery_beat")
+
 INSTALLED_APPS = list({*SHARED_APPS, *TENANT_APPS})
 
 TENANT_MODEL = "tenants.Tenant"
@@ -204,7 +208,8 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TIMEZONE = env("TIME_ZONE", "America/Havana")
-CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+if not TASKS_SYNC:
+    CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # ---------------------------------------------------------------------------
 # Channels

@@ -1,0 +1,17 @@
+# Dependencias minimas para alwaysdata (TASKS_SYNC=1): sin S3, sin WebSocket/daphne,
+# sin Redis y sin celery-beat. Ahorra unos 120 MB frente a `pip install -e server`.
+Django>=5.1,<5.2
+djangorestframework>=3.15,<3.16
+django-tenants>=3.7,<3.8
+djangorestframework-simplejwt>=5.3,<5.4
+drf-spectacular>=0.27,<0.28
+django-cors-headers>=4.5,<4.7
+django-storages>=1.14,<1.15
+Pillow>=10.4,<11
+celery>=5.4,<5.5
+channels>=4.1,<4.2
+argon2-cffi>=23.1,<24
+psycopg[binary]>=3.2,<4
+python-dotenv>=1.0,<2
+requests>=2.32,<3
+pywebpush>=2.0,<3

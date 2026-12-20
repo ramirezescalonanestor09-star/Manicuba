@@ -39,10 +39,10 @@ Casebufete y una direccion pertenece a un solo sitio. Manicuba necesita otra:
    - Working directory: `www/manicuba/server`
    - Python version: 3.12 o superior, la misma del venv · Virtualenv directory: `venv-manicuba`
    - Environment variables: `DJANGO_SETTINGS_MODULE=manicuba.settings.prod`
-3. **Sitio Web** · Add site, tipo **Node.js** (version 20 o 22):
+3. **Sitio Web** · Add site, tipo **Node.js** (version 22):
    - Addresses: `HOST`
-   - Command: `node_modules/.bin/next start -H $IP -p $PORT`
-   - Working directory: `www/manicuba/web`
+   - Command: `node start.js`
+   - Working directory: `www/manicuba-web`
 
 Las rutas son relativas a `/home/CUENTA/`, igual que en Casebufete.
 
@@ -51,20 +51,20 @@ Las rutas son relativas a `/home/CUENTA/`, igual que en Casebufete.
 ```bash
 ssh CUENTA@ssh-CUENTA.alwaysdata.net
 cd ~/www
-git clone https://github.com/ramirezescalonanestor09-star/Manicuba.git manicuba
+git clone --depth 1 -b claude/pruebas-alwaysdata https://github.com/ramirezescalonanestor09-star/Manicuba.git manicuba
 cd manicuba
 python3 --version                      # 3.12 o superior
 python3 -m venv ~/venv-manicuba
-
 cp deploy/alwaysdata/env.server.example server/.env   # y rellenarlo
-cp deploy/alwaysdata/env.web.example web/.env         # y poner HOST
-
-bash deploy/alwaysdata/deploy.sh       # BRANCH=<rama> delante si no es main
+bash deploy/alwaysdata/deploy.sh
 ```
 
 Despues, **Restart** de los dos sitios en el panel y abrir `https://HOST/registro` para crear
 el primer salon. Para cargar el salon de ejemplo: `python manage.py seed_demo` (dentro de
 `server/`, con el venv activo y `DJANGO_SETTINGS_MODULE=manicuba.settings.prod`).
+
+Ocupa unos 250 MB en total: servidor ligero (`deploy/alwaysdata/requirements.txt`, sin S3,
+WebSocket, Redis ni celery-beat) y la web ya compilada en `~/www/manicuba-web`.
 
 ## 3. Cada despliegue
 
@@ -73,8 +73,12 @@ ssh CUENTA@ssh-CUENTA.alwaysdata.net 'bash ~/www/manicuba/deploy/alwaysdata/depl
 ```
 
 Actualiza el codigo, instala dependencias, **migra siempre** (schema compartido y el de cada
-salon) y compila la web. Luego Restart de los dos sitios. Con `SKIP_WEB=1` delante se salta el
-build cuando solo cambio el servidor.
+salon) y baja la web ya compilada. Luego Restart de los dos sitios.
+
+**La web no se compila en alwaysdata** (no hay disco ni memoria para ello). Se compila fuera
+con `deploy/alwaysdata/build-web.sh https://HOST <carpeta>` y esa carpeta se publica en la
+rama `claude/pruebas-alwaysdata-web`. La direccion `HOST` queda fija al compilar: si cambia,
+hay que volver a compilar y publicar.
 
 ## 4. Cron del panel
 
@@ -94,11 +98,6 @@ Ver `deploy/alwaysdata/cron.txt`: una tarea **cada hora** con `send_due_reminder
 
 ## 6. Limites a tener en cuenta
 
-- **Memoria para compilar la web.** El plan gratuito tiene 256 MB de RAM y `next build` suele
-  pedir mas. Si el build muere («Killed» o «JavaScript heap out of memory»), compilar en otra
-  maquina con el mismo `web/.env` y subir la carpeta:
-  `rsync -a web/.next/ CUENTA@ssh-CUENTA.alwaysdata.net:www/manicuba/web/.next/`
-  y desplegar con `SKIP_WEB=1`.
 - **Arranque en frio.** alwaysdata detiene los sitios tras 30 minutos sin visitas; la primera
   visita despues tarda unos segundos.
 - **Push.** Sin claves VAPID en `server/.env` no hay avisos push (el resto funciona).
@@ -122,7 +121,7 @@ Los registros estan en `~/admin/logs/` (`http`, `uwsgi`, `sites`), como en Caseb
 | --- | --- |
 | 502 en `/api/…` y uWSGI dice `No module named 'django'` | la version de Python del sitio no es la del venv |
 | Bad Request (400) en `/api/…` | `HOST` no esta en `DJANGO_ALLOWED_HOSTS` |
-| La web carga pero todo dice «Sin conexion» | `web/.env` tenia otra direccion al compilar: corregir y volver a compilar |
+| La web carga pero todo dice «Sin conexion» | la web se compilo para otra direccion: volver a compilarla con `build-web.sh` para `HOST` |
 | Las fotos no se ven | falta la direccion `HOST/media` en el sitio API o `SERVE_MEDIA=1` |
 | 404 en `/api/…` con la ruta duplicada o cortada | la opcion de recortar la ruta esta marcada en el sitio API |
 | Bucle de redireccion | `DJANGO_SSL_REDIRECT=0` en `server/.env` |
