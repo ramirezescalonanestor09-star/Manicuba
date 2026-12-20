@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import { CalendarHeart, Home, Sparkles } from 'lucide-react';
+import { CalendarHeart, Dices, Home, Sparkles } from 'lucide-react';
 
 import { saveReferral } from '@/lib/me';
 
@@ -20,6 +20,7 @@ export function SalonTabs({ slug }: { slug: string }) {
 
   const tabs = [
     { href: base, label: 'Inicio', icon: Home },
+    { href: `${base}/ideas`, label: 'Ideas', icon: Dices },
     { href: `${base}/agendar`, label: 'Agendar', icon: Sparkles },
     { href: `${base}/mis-citas`, label: 'Mis citas', icon: CalendarHeart },
   ];
@@ -38,7 +39,7 @@ export function SalonTabs({ slug }: { slug: string }) {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={
-                'flex min-w-[84px] flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-medium transition ' +
+                'flex min-w-[68px] flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-medium transition ' +
                 (active ? 'text-primary' : 'text-fg-muted hover:text-fg-soft')
               }
             >

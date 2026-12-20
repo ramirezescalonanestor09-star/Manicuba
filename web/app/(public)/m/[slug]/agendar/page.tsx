@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { takePendingIdea } from '@/lib/nail-ideas';
 import Link from 'next/link';
 import {
   Calendar,
@@ -63,6 +64,23 @@ export default function AgendarPage() {
       const pad = (n: number) => String(n).padStart(2, '0');
       const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
       setForm((f) => ({ ...f, requestedSlot: local }));
+    }
+    // Idea elegida en "Juega con ideas": llega como foto de referencia y texto.
+    if (q.get('idea')) {
+      const idea = takePendingIdea();
+      if (idea) {
+        setForm((f) => (f.description ? f : { ...f, description: idea.text }));
+        if (idea.image) {
+          fetch(idea.image)
+            .then((r) => r.blob())
+            .then((blob) => {
+              const file = new File([blob], 'idea.jpg', { type: 'image/jpeg' });
+              setFiles((curr) => (curr.length ? curr : [file]));
+              setPreviews((curr) => (curr.length ? curr : [URL.createObjectURL(file)]));
+            })
+            .catch(() => undefined);
+        }
+      }
     }
     const wanted = q.get('diseno');
     if (wanted) {
@@ -126,8 +144,10 @@ export default function AgendarPage() {
         body: fd,
       });
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text);
+        // El servidor responde {detail, errors}: se muestra el primer motivo, no el JSON.
+        const body = await res.json().catch(() => null);
+        const first = body?.errors ? Object.values(body.errors).flat()[0] : null;
+        throw new Error(String(first || body?.detail || 'No se pudo enviar la solicitud. Intentalo de nuevo.'));
       }
       const json = await res.json();
       // Este telefono queda reconocido: la solicitud aparecera en "Mis citas".
@@ -366,6 +386,7 @@ export default function AgendarPage() {
             <input
               type="checkbox"
               className="mt-1 h-4 w-4 accent-primary"
+              required
               checked={form.consentContact}
               onChange={(e) => update('consentContact', e.target.checked)}
             />

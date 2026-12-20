@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, Sparkles, Zap } from 'lucide-react';
+import { Clock, Dices, Sparkles, Zap } from 'lucide-react';
 
 import { getPublicTenant } from '@/lib/public-tenant';
 import { InstallSalonApp } from '@/components/InstallSalonApp';
@@ -65,6 +65,16 @@ export default async function PublicTenantPage({
 
           <InstallSalonApp businessName={tenant.businessName} />
         </section>
+
+        <Link href={`/m/${tenant.slug}/ideas`} className="card card-hover mt-10 flex items-center gap-4">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
+            <Dices size={22} />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-semibold">No sabes que hacerte?</span>
+            <span className="block text-sm text-fg-soft">Juega con colores y estilos, y mira ideas al azar.</span>
+          </span>
+        </Link>
 
         {tenant.services.length > 0 && (
           <section className="mt-14">

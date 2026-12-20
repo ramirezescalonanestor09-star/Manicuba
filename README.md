@@ -123,6 +123,11 @@ Todo vive dentro de "Mis citas" y la portada del salon; la manicuri lo ajusta en
 
 - **Diario de unas**: en cada cita la manicuri sube la "Foto del resultado"
   (`POST /api/appointments/<id>/photo/`) y la clienta la ve en su diario.
+- **Juega con ideas** (`/m/<slug>/ideas`): para la clienta que no sabe que hacerse. Elige
+  colores, estilos, forma y largo (o "Sorprendeme") y ve combinaciones al azar dibujadas en
+  su telefono, sin servidor. Puede guardar las que le gusten y con "Quiero algo asi" el
+  dibujo viaja como foto de referencia, con su descripcion, a la solicitud de cotizacion.
+  Son ilustraciones orientativas, no el diseno exacto.
 - **Favoritos y "Quiero este"**: corazon en cada foto del portafolio (se guarda en el
   telefono) y un boton que abre el formulario con ese diseno ya elegido; la solicitud
   llega al panel con la foto (`inspirationId`).
