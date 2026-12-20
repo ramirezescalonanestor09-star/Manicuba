@@ -118,10 +118,6 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
   if (opts.json !== undefined) headers.set('Content-Type', 'application/json');
 
   const isBrowser = typeof window !== 'undefined';
-  // En la app de la clienta (/m/<slug>) decimos al servidor de que salon se trata, para
-  // que funcione tambien en un hosting sin subdominio por salon.
-  const salon = isBrowser ? window.location.pathname.match(/^\/m\/([^/]+)/)?.[1] : undefined;
-  if (salon) headers.set('X-Salon', decodeURIComponent(salon));
   const method = (opts.method || 'GET').toUpperCase();
   // Las lecturas del panel se guardan en el telefono para poder verlas sin senal.
   const keepCopy = isBrowser && method === 'GET' && opts.auth !== false;

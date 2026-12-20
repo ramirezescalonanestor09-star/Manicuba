@@ -12,9 +12,7 @@ class MessageSenderType(models.TextChoices):
 
 
 def _public_token() -> str:
-    from apps.tenants.middleware import token_prefix
-
-    return token_prefix() + secrets.token_urlsafe(18)
+    return secrets.token_urlsafe(18)
 
 
 class MessageThread(models.Model):

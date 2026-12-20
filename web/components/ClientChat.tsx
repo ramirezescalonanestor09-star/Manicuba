@@ -41,7 +41,6 @@ export function ClientChat({ threadToken }: { threadToken: string }) {
 
   useEffect(() => {
     load();
-    let lastFull = Date.now();
     const socket = connectSocket({ publicToken: threadToken });
     socketRef.current = socket;
     socket.on('new-message', (payload: { message: Message }) => {
@@ -52,13 +51,7 @@ export function ClientChat({ threadToken }: { threadToken: string }) {
           : t,
       );
     });
-    // Sin WebSocket (hosting compartido) se consulta mas seguido para que el chat siga vivo.
-    const fallback = setInterval(() => {
-      if (!socket.connected || Date.now() - lastFull > 30_000) {
-        lastFull = Date.now();
-        load();
-      }
-    }, 8_000);
+    const fallback = setInterval(load, 30_000);
     return () => {
       clearInterval(fallback);
       socket.close();

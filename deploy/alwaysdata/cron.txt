@@ -1,7 +1,0 @@
-# Panel de alwaysdata: Advanced → Scheduled tasks → Shell command.
-
-# Cada hora: recordatorios de citas de todos los salones (no duplica avisos).
-cd ~/www/manicuba/server && DJANGO_SETTINGS_MODULE=manicuba.settings.prod ~/venv-manicuba/bin/python manage.py send_due_reminders
-
-# Diario: respaldo de la base, conservando 14 dias (crear antes ~/respaldos).
-cd ~/respaldos && PGPASSWORD='<contrasena>' pg_dump -h postgresql-CUENTA.alwaysdata.net -U <usuario> --no-owner -Fc -f "manicuba-$(date +\%F).dump" <base> && ls -t manicuba-*.dump | tail -n +15 | xargs -r rm --

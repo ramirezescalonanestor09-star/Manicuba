@@ -19,8 +19,6 @@ logger = logging.getLogger(__name__)
 
 def schedule_appointment_reminder(appointment_id: int, start_at: datetime) -> str | None:
     """Programa el recordatorio N minutos antes. Devuelve el task_id o None."""
-    if settings.TASKS_SYNC:
-        return None  # sin cola: los manda el cron con `manage.py send_due_reminders`
     lead_min = settings.REMINDER_LEAD_MINUTES
     eta = start_at - timedelta(minutes=lead_min)
     if eta <= timezone.now():

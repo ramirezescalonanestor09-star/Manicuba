@@ -35,11 +35,7 @@ class RegisterView(APIView):
     def post(self, request):
         host = request.get_host().split(":")[0]
         # En dev usamos lvh.me, en prod manicuba.app.
-        from django.conf import settings
-
-        base = settings.TENANT_BASE_DOMAIN or (
-            ".".join(host.split(".")[-2:]) if "." in host else "manicuba.app"
-        )
+        base = ".".join(host.split(".")[-2:]) if "." in host else "manicuba.app"
         serializer = RegisterSerializer(data=request.data, context={"host": base})
         # Un salon nuevo solo puede crearse desde el schema publico; asi el registro
         # funciona tambien si la peticion llega por el subdominio de otro salon.

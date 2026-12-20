@@ -248,18 +248,6 @@ certbot --nginx -d manicuba.app -d '*.manicuba.app'
 systemctl enable --now gunicorn daphne celery celery-beat nginx
 ```
 
-## Despliegue en alwaysdata (para ir probando)
-
-Hosting compartido, sin Redis ni procesos en segundo plano: guia en
-[`docs/DESPLIEGUE_ALWAYSDATA.md`](docs/DESPLIEGUE_ALWAYSDATA.md) y script en
-`deploy/alwaysdata/deploy.sh`. Usa una sola direccion para todos los salones
-(`TENANT_BASE_DOMAIN`), envios dentro de la peticion (`TASKS_SYNC=1`), recordatorios por cron
-(`manage.py send_due_reminders`) y fotos servidas por Django (`SERVE_MEDIA=1`).
-
-Sin subdominio, el salon de cada peticion se deduce de la cabecera `X-Salon`, de la ruta
-`/api/public/tenants/<slug>/`, del prefijo `s<id>.` de los enlaces publicos o del token de
-sesion (`apps/tenants/middleware.py`). Con subdominio por salon, manda el subdominio.
-
 ## Resolucion de problemas
 
 - **`P1000: Authentication failed`**: hay otro Postgres en 5432 y Docker esta en 5433.
