@@ -97,7 +97,7 @@ AUTH_USER_MODEL = "users.User"
 # Middleware
 # ---------------------------------------------------------------------------
 MIDDLEWARE = [
-    "django_tenants.middleware.main.TenantMainMiddleware",
+    "apps.tenants.middleware.SalonMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "apps.sync.middleware.IdempotencyMiddleware",
     "django.middleware.security.SecurityMiddleware",
@@ -179,17 +179,25 @@ SPECTACULAR_SETTINGS = {
 # CORS
 # ---------------------------------------------------------------------------
 CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key", "x-salon")
 CORS_EXPOSE_HEADERS = ("Idempotent-Replay",)
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https?://([a-z0-9-]+\.)?localhost(:\d+)?$",
     r"^https?://([a-z0-9-]+\.)?lvh\.me(:\d+)?$",
     r"^https?://([a-z0-9-]+\.)?manicuba\.app$",
 ]
+# Origenes extra de la web (p. ej. https://manicuba-brasender.alwaysdata.net).
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "")
 
 # ---------------------------------------------------------------------------
 # Celery
 # ---------------------------------------------------------------------------
+# Hosting sin Redis ni procesos en segundo plano (alwaysdata): TASKS_SYNC=1 hace que los
+# envios salgan dentro de la peticion; los recordatorios los manda el cron con
+# `manage.py send_due_reminders`.
+TASKS_SYNC = env_bool("TASKS_SYNC", False)
+CELERY_TASK_ALWAYS_EAGER = TASKS_SYNC
+CELERY_TASK_EAGER_PROPAGATES = False
 CELERY_BROKER_URL = env("REDIS_URL", "redis://localhost:6380/0")
 CELERY_RESULT_BACKEND = env("REDIS_URL", "redis://localhost:6380/0")
 CELERY_TASK_SERIALIZER = "json"
@@ -203,7 +211,9 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 # ---------------------------------------------------------------------------
 ASGI_APPLICATION = "manicuba.asgi.application"
 CHANNEL_LAYERS = {
-    "default": {
+    "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    if TASKS_SYNC
+    else {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {"hosts": [env("REDIS_URL", "redis://localhost:6380/0")]},
     }
@@ -216,6 +226,10 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Sin nginx delante (alwaysdata): Django sirve los archivos subidos.
+SERVE_MEDIA = env_bool("SERVE_MEDIA", False)
+# Dominio bajo el que se crea el subdominio de cada salon nuevo (vacio = el del host).
+TENANT_BASE_DOMAIN = env("TENANT_BASE_DOMAIN", "")
 
 STORAGES_DRIVER = env("STORAGE_DRIVER", "local")
 if STORAGES_DRIVER == "s3":

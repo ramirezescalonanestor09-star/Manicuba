@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from django.conf import settings
-from django.conf.urls.static import static
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 from apps.common.views import HealthView
 
@@ -25,6 +25,8 @@ urlpatterns = [
     path("api/public/", include("apps.requests.urls_public")),
 ]
 
-# En desarrollo Django sirve los archivos subidos; en produccion lo hace nginx.
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# En desarrollo (o con SERVE_MEDIA=1) Django sirve los archivos subidos; si no, nginx.
+if settings.DEBUG or settings.SERVE_MEDIA:
+    urlpatterns += [
+        re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+    ]

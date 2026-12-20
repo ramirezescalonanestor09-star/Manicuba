@@ -20,4 +20,9 @@ SECURE_HSTS_PRELOAD = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# Sin SMTP configurado los correos se escriben en el log en vez de fallar.
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if env("SMTP_HOST", "")
+    else "django.core.mail.backends.console.EmailBackend"
+)
