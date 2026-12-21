@@ -306,7 +306,8 @@ function SubscriptionCard({ sub, salon }: { sub: Tenant['subscription']; salon: 
 function BackupCard() {
   async function download() {
     const session = (await import('@/lib/auth')).loadSession();
-    const apiUrl = (await import('@/lib/api')).API_URL;
+    const { apiFor, currentSalon } = await import('@/lib/hosts');
+    const apiUrl = apiFor(currentSalon());
     const res = await fetch(`${apiUrl}/api/tenant/backup`, {
       headers: { Authorization: `Bearer ${session?.accessToken}` },
     });

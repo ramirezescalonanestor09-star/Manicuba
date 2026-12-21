@@ -11,6 +11,7 @@ interface Item {
   id: string;
   status: string;
   description: string;
+  service?: { name: string } | null;
   createdAt: string;
   client: { fullName: string; phoneE164: string };
   images: Array<{ storageKey: string }>;
@@ -85,7 +86,10 @@ export default function SolicitudesList() {
                 <p className="font-semibold text-fg">{r.client.fullName}</p>
                 <span className="text-xs uppercase text-primary">{statusLabel(r.status)}</span>
               </div>
-              <p className="mt-1 text-sm text-fg-soft line-clamp-2">{r.description}</p>
+              <p className="mt-1 text-sm text-fg-soft line-clamp-2">
+                {r.service && <span className="font-semibold text-primary">{r.service.name} · </span>}
+                {r.description}
+              </p>
               <p className="mt-1 text-xs text-fg-muted">
                 {fmtDateTime(r.createdAt)}
                 {r.quote ? ` · ${r.quote.amount} ${r.quote.currency}` : ''}

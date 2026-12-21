@@ -12,8 +12,7 @@ import {
   outboxUpdate,
 } from './offline-store';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+import { apiFor, apiForPath, currentSalon } from './hosts';
 
 interface ApiOptions extends RequestInit {
   auth?: boolean;
@@ -55,7 +54,7 @@ async function refreshAccessToken(): Promise<string | null> {
   refreshing = (async () => {
     try {
       // SimpleJWT espera {refresh}; devuelve {access, refresh?} (refresh si rotacion=ON).
-      const res = await fetch(`${API_URL}/api/auth/refresh/`, {
+      const res = await fetch(`${apiFor(currentSalon())}/api/auth/refresh/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh: token }),
@@ -124,7 +123,7 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/api${withSlash(path)}`, {
+    res = await fetch(`${apiForPath(path)}/api${withSlash(path)}`, {
       ...opts,
       headers,
       body: opts.json !== undefined ? JSON.stringify(opts.json) : opts.body,

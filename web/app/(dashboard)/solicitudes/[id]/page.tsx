@@ -11,7 +11,8 @@ import {
 } from '@/lib/share-links';
 import { formatAmount } from '@/lib/currency';
 
-import { api, SITE_URL } from '@/lib/api';
+import { api } from '@/lib/api';
+import { siteUrl } from '@/lib/hosts';
 import { loadSession } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
@@ -125,7 +126,7 @@ export default function RequestDetail() {
       </div>
     );
 
-  const publicUrl = `${SITE_URL}/r/${data.publicToken}`;
+  const publicUrl = `${siteUrl()}/r/${data.publicToken}`;
   const shareMessage =
     data.quote && session
       ? buildQuoteMessage({
@@ -160,6 +161,7 @@ export default function RequestDetail() {
 
       <section className="card">
         <h2 className="text-lg font-semibold text-primary">Lo que pide</h2>
+        {data.service && <p className="mt-2"><span className="chip chip-primary">Servicio: {data.service.name}</span></p>}
         <p className="mt-2 whitespace-pre-line text-fg-soft">{data.description}</p>
         {data.allergiesNote && (
           <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">

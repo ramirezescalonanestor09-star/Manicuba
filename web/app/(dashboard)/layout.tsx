@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 
 import { clearSession, loadSession, type Session } from '@/lib/auth';
+import { salonEntryUrl } from '@/lib/hosts';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationBell, usePushPermissionBanner } from '@/components/NotificationBell';
 import { SyncStatus } from '@/components/SyncStatus';
@@ -55,6 +56,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const s = loadSession();
     if (!s) {
       router.replace('/login');
+      return;
+    }
+    // Sesion de un salon abierta en la direccion de otro: se continua en la suya.
+    const elsewhere = salonEntryUrl({
+      tokens: { accessToken: s.accessToken, refreshToken: s.refreshToken },
+      tenant: s.tenant,
+      user: s.user,
+    });
+    if (elsewhere) {
+      window.location.replace(elsewhere);
       return;
     }
     setSession(s);

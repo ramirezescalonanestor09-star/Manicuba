@@ -15,9 +15,15 @@ import {
   X,
 } from 'lucide-react';
 
-import { API_URL, SITE_URL } from '@/lib/api';
+import { apiFor, siteUrl } from '@/lib/hosts';
 import { publicApi } from '@/lib/api';
 import { getReferral, rememberRequest, saveClientKey } from '@/lib/me';
+
+interface ServiceOption {
+  id: string | number;
+  name: string;
+  durationMin: number;
+}
 
 interface FormState {
   fullName: string;
@@ -83,21 +89,29 @@ export default function AgendarPage() {
       }
     }
     const wanted = q.get('diseno');
-    if (wanted) {
-      publicApi<{ galleryItems: Array<{ id: string; storageKey: string; caption: string | null }> }>(
-        `/public/tenants/${params.slug}`,
-      )
-        .then((t) => {
-          const hit = t.galleryItems.find((g) => String(g.id) === wanted);
-          if (!hit) return;
-          setDesign(hit);
-          setForm((f) =>
-            f.description ? f : { ...f, description: `Quiero un diseno como este${hit.caption ? ` (${hit.caption})` : ''}.` },
-          );
-        })
-        .catch(() => undefined);
-    }
+    const wantedService = q.get('servicio');
+    publicApi<{
+      services: ServiceOption[];
+      galleryItems: Array<{ id: string; storageKey: string; caption: string | null }>;
+    }>(`/public/tenants/${params.slug}`)
+      .then((t) => {
+        setServices(t.services);
+        // Servicio tocado en la portada del salon (?servicio=<id>).
+        const picked = t.services.find((s) => String(s.id) === wantedService);
+        if (picked) setServiceId(String(picked.id));
+        const hit = wanted ? t.galleryItems.find((g) => String(g.id) === wanted) : null;
+        if (!hit) return;
+        setDesign(hit);
+        setForm((f) =>
+          f.description ? f : { ...f, description: `Quiero un diseno como este${hit.caption ? ` (${hit.caption})` : ''}.` },
+        );
+      })
+      .catch(() => undefined);
   }, [params.slug]);
+
+  const [services, setServices] = useState<ServiceOption[]>([]);
+  const [serviceId, setServiceId] = useState('');
+  const chosenService = services.find((s) => String(s.id) === serviceId) ?? null;
 
   function update<K extends keyof FormState>(k: K, v: FormState[K]) {
     setForm({ ...form, [k]: v });
@@ -123,7 +137,9 @@ export default function AgendarPage() {
         fullName: form.fullName,
         phone: form.phone,
         email: form.email || undefined,
-        description: form.description,
+        // Con un servicio elegido, los detalles son opcionales.
+        description: form.description.trim() || 'Sin mas detalles por ahora.',
+        serviceId: chosenService ? Number(chosenService.id) : undefined,
         allergiesNote: form.allergiesNote || undefined,
         budgetEstimate: form.budgetEstimate ? Number(form.budgetEstimate) : undefined,
         preferredCurrency: form.preferredCurrency || undefined,
@@ -139,7 +155,7 @@ export default function AgendarPage() {
       fd.append('payload', JSON.stringify(payload));
       files.forEach((f) => fd.append('images', f));
 
-      const res = await fetch(`${API_URL}/api/public/tenants/${params.slug}/requests/`, {
+      const res = await fetch(`${apiFor(params.slug)}/api/public/tenants/${params.slug}/requests/`, {
         method: 'POST',
         body: fd,
       });
@@ -173,7 +189,7 @@ export default function AgendarPage() {
           Te llevamos a tu pagina de seguimiento. Guarda este enlace por si acaso:
         </p>
         <p className="mt-3 break-all rounded-2xl bg-surface-2 px-3 py-2 text-xs text-primary">
-          {SITE_URL}/r/{done.token}
+          {siteUrl()}/r/{done.token}
         </p>
       </main>
     );
@@ -264,9 +280,42 @@ export default function AgendarPage() {
             title="Que quieres?"
             description="Mientras mas detalles, mas precisa la cotizacion."
           >
+            {services.length > 0 && (
+              <div className="mb-4">
+                <p className="label">Servicio</p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Servicio">
+                  {services.map((s) => {
+                    const on = String(s.id) === serviceId;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setServiceId(on ? '' : String(s.id))}
+                        className={
+                          'rounded-full border px-4 py-2 text-sm font-medium transition ' +
+                          (on
+                            ? 'border-primary bg-primary-soft text-primary'
+                            : 'border-border bg-surface text-fg-soft')
+                        }
+                      >
+                        {s.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-xs text-fg-muted">
+                  {chosenService
+                    ? `${chosenService.durationMin} min. El precio final te lo confirma la manicuri.`
+                    : 'Opcional: si aun no lo tienes claro, describelo abajo.'}
+                </p>
+              </div>
+            )}
             <textarea
               className="input min-h-[120px]"
-              required
+              required={!chosenService}
+              minLength={5}
               placeholder="Cuentanos colores, estilo, longitud, ocasion..."
               value={form.description}
               onChange={(e) => update('description', e.target.value)}

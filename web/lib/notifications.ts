@@ -1,6 +1,7 @@
 'use client';
 
-import { api, API_URL } from './api';
+import { api } from './api';
+import { apiFor, currentSalon } from './hosts';
 import { loadSession } from './auth';
 
 export type NotificationEventType =
@@ -53,7 +54,7 @@ export const Notifications = {
 export function openNotificationsStream(onEvent: (n: Notification) => void): () => void {
   const session = loadSession();
   if (!session) return () => {};
-  const wsUrl = API_URL.replace(/^http/, 'ws') + '/ws/notifications/';
+  const wsUrl = apiFor(currentSalon()).replace(/^http/, 'ws') + '/ws/notifications/';
   const ws = new WebSocket(`${wsUrl}?token=${encodeURIComponent(session.accessToken)}`);
   ws.addEventListener('message', (ev) => {
     try {

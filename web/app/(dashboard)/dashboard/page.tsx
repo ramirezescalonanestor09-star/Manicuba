@@ -13,7 +13,8 @@ import {
   ZapOff,
 } from 'lucide-react';
 
-import { api, SITE_URL } from '@/lib/api';
+import { api } from '@/lib/api';
+import { siteUrl } from '@/lib/hosts';
 import { loadSession } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { fmtDateTime, statusLabel } from '@/lib/format';
@@ -151,7 +152,7 @@ export default function DashboardHome() {
     })().catch(() => {});
   }, []);
 
-  const publicLink = session ? `${SITE_URL}/m/${session.tenant.slug}/agendar` : '';
+  const publicLink = session ? `${siteUrl()}/m/${session.tenant.slug}/agendar` : '';
 
   return (
     <div className="space-y-6">

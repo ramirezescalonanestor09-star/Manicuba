@@ -7,6 +7,7 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 
 import { api } from '@/lib/api';
 import { saveSession } from '@/lib/auth';
+import { salonEntryUrl } from '@/lib/hosts';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 function LoginInner() {
@@ -32,6 +33,12 @@ function LoginInner() {
         json: { email, password },
         auth: false,
       });
+      // Cada salon tiene su direccion: si no estamos en ella, se continua alli.
+      const elsewhere = salonEntryUrl(result);
+      if (elsewhere) {
+        window.location.href = elsewhere;
+        return;
+      }
       saveSession(result);
       router.push('/dashboard');
     } catch (err) {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 
-import { API_URL } from './api';
+import { apiFor } from './hosts';
 import { brandTheme, hex } from './brand';
 
 export interface TenantPublic {
@@ -30,7 +30,7 @@ export interface TenantPublic {
 // cache(): layout, pagina y metadatos comparten una sola consulta por peticion.
 export const getPublicTenant = cache(async (slug: string): Promise<TenantPublic | null> => {
   try {
-    const res = await fetch(`${API_URL}/api/public/tenants/${encodeURIComponent(slug)}/`, {
+    const res = await fetch(`${apiFor(slug)}/api/public/tenants/${encodeURIComponent(slug)}/`, {
       cache: 'no-store',
     });
     if (!res.ok) return null;

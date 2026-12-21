@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, Dices, Sparkles, Zap } from 'lucide-react';
+import { ChevronRight, Clock, Dices, Sparkles, Zap } from 'lucide-react';
 
 import { getPublicTenant } from '@/lib/public-tenant';
 import { InstallSalonApp } from '@/components/InstallSalonApp';
@@ -81,7 +81,12 @@ export default async function PublicTenantPage({
             <h2 className="font-display text-2xl font-bold tracking-tight">Servicios</h2>
             <div className="mt-4 grid gap-3">
               {tenant.services.map((s) => (
-                <article key={s.id} className="card card-hover">
+                <Link
+                  key={s.id}
+                  href={`/m/${tenant.slug}/agendar?servicio=${s.id}`}
+                  className="card card-hover block"
+                  aria-label={`Pedir ${s.name}`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="truncate font-semibold">{s.name}</h3>
@@ -99,7 +104,10 @@ export default async function PublicTenantPage({
                       {s.priceUSD != null && <p className="text-fg-soft">{s.priceUSD} USD</p>}
                     </div>
                   </div>
-                </article>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                    Pedir este servicio <ChevronRight size={16} />
+                  </span>
+                </Link>
               ))}
             </div>
           </section>

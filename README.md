@@ -53,6 +53,10 @@ Credenciales del tenant demo:
 - App de la clienta: <http://salon-demo.lvh.me:3000/m/salon-demo>
 - Dashboard: <http://salon-demo.lvh.me:3000/login> — `demo@manicuba.app` / `manicuba123`
 
+> Cada salon se atiende en su subdominio, tambien en la API: la web calcula la direccion
+> (`web/lib/hosts.ts`) a partir del salon de la pagina o de la ruta. Al registrarse o entrar
+> desde otra direccion, la manicuri es llevada a la de su salon (`/entrar`).
+>
 > `lvh.me` apunta a `127.0.0.1` por defecto, asi funcionan los subdominios sin tocar
 > `/etc/hosts`. En producción el patron es `salon-demo.manicuba.app`.
 

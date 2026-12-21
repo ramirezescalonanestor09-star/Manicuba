@@ -13,7 +13,9 @@ import {
 } from 'lucide-react';
 import { formatAmount } from '@/lib/currency';
 
-import { API_URL } from '@/lib/api';
+import { headers } from 'next/headers';
+
+import { apiFor, subdomainOf } from '@/lib/hosts';
 import { ClientChat } from '@/components/ClientChat';
 import { QuoteDecision } from '@/components/QuoteDecision';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -46,7 +48,9 @@ interface PublicRequest {
 }
 
 async function getRequest(token: string): Promise<PublicRequest | null> {
-  const res = await fetch(`${API_URL}/api/public/requests/${token}`, { cache: 'no-store' });
+  // La solicitud pertenece al salon de la direccion por la que se abrio el enlace.
+  const salon = subdomainOf((await headers()).get('host') ?? '');
+  const res = await fetch(`${apiFor(salon)}/api/public/requests/${token}/`, { cache: 'no-store' });
   if (!res.ok) return null;
   return res.json();
 }

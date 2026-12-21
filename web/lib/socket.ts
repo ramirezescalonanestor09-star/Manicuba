@@ -9,7 +9,7 @@
  *   → { type: 'join-thread', threadId }
  */
 
-import { API_URL } from './api';
+import { apiFor, currentSalon } from './hosts';
 
 type EventHandler = (payload: any) => void;
 
@@ -24,7 +24,7 @@ export function connectSocket(opts: {
   token?: string;
   publicToken?: string;
 }): ChatSocket {
-  const wsUrl = API_URL.replace(/^http/, 'ws') + '/ws/chat/';
+  const wsUrl = apiFor(currentSalon()).replace(/^http/, 'ws') + '/ws/chat/';
   const qs = new URLSearchParams();
   if (opts.token) qs.set('token', opts.token);
   if (opts.publicToken) qs.set('publicToken', opts.publicToken);

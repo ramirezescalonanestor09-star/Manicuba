@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Share2, Trash2 } from 'lucide-react';
 
-import { api, SITE_URL } from '@/lib/api';
+import { api } from '@/lib/api';
+import { siteUrl } from '@/lib/hosts';
 import { loadSession } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { EmptyState, useConfirm } from '@/components/UI';
@@ -90,7 +91,7 @@ export default function PortafolioPage() {
 
   async function share(g: Item) {
     const session = loadSession();
-    const link = session ? `${SITE_URL}/m/${session.tenant.slug}` : SITE_URL;
+    const link = session ? `${siteUrl()}/m/${session.tenant.slug}` : siteUrl();
     const text = [g.caption, `Agenda tu cita: ${link}`].filter(Boolean).join('\n');
     setSharing(g.id);
     try {

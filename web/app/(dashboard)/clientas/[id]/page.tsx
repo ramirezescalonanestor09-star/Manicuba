@@ -14,7 +14,8 @@ import {
   Phone,
 } from 'lucide-react';
 
-import { api, SITE_URL } from '@/lib/api';
+import { api } from '@/lib/api';
+import { siteUrl } from '@/lib/hosts';
 import { loadSession } from '@/lib/auth';
 import { whatsappLink } from '@/lib/share-links';
 import { useToast } from '@/components/Toast';
@@ -102,7 +103,7 @@ export default function ClientaDetail() {
   const paid = Object.entries(stats.paid);
   const waNumber = client.phoneE164.replace(/\D/g, '');
   const session = loadSession();
-  const personalLink = `${SITE_URL}/m/${session?.tenant.slug}/mis-citas#k=${data.accessToken}`;
+  const personalLink = `${siteUrl()}/m/${session?.tenant.slug}/mis-citas#k=${data.accessToken}`;
   const linkMessage = `Hola ${client.fullName.split(' ')[0]}! Este es tu enlace personal de ${session?.tenant.businessName}. Abrelo y guardalo en tu telefono para ver tus citas y tus puntos:\n${personalLink}`;
 
   async function copyLink() {
