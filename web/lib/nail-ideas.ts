@@ -1,7 +1,9 @@
 // "Juega con ideas": disenos de unas generados al azar a partir de los gustos de la clienta.
 // Todo ocurre en el telefono; el servidor solo recibe la imagen si ella decide pedirlo.
 
-export type NailKind = 'liso' | 'french' | 'ombre' | 'brillo' | 'flores' | 'lineas' | 'marmol' | 'puntos';
+export type NailKind =
+  | 'liso' | 'french' | 'ombre' | 'aura' | 'brillo' | 'flores' | 'hojas' | 'corazones'
+  | 'estrellas' | 'ondas' | 'lineas' | 'marmol' | 'puntos';
 export type NailShape = 'almendra' | 'cuadrada' | 'redonda' | 'stiletto';
 export type NailLength = 'cortas' | 'medias' | 'largas';
 
@@ -50,8 +52,13 @@ export const KINDS: Array<{ id: NailKind; label: string }> = [
   { id: 'liso', label: 'Liso' },
   { id: 'french', label: 'French' },
   { id: 'ombre', label: 'Degradado' },
+  { id: 'aura', label: 'Aura' },
   { id: 'brillo', label: 'Brillo' },
   { id: 'flores', label: 'Flores' },
+  { id: 'hojas', label: 'Hojas' },
+  { id: 'corazones', label: 'Corazones' },
+  { id: 'estrellas', label: 'Destellos' },
+  { id: 'ondas', label: 'Ondas' },
   { id: 'lineas', label: 'Lineas' },
   { id: 'marmol', label: 'Marmol' },
   { id: 'puntos', label: 'Puntos' },
@@ -86,34 +93,102 @@ export function rng(seed: number): () => number {
 
 const pick = <T,>(r: () => number, list: readonly T[]): T => list[Math.floor(r() * list.length)];
 
-const NUDE = '#E2BEAC';
+const C = Object.fromEntries(COLORS.map((c) => [c.name, c.hex])) as Record<string, string>;
 const FRENCH_BASE = '#F6DAD3';
-const NEUTRALS = ['#FAF6F2', '#D9B45A', '#C9CCD6', '#26262C'];
+
+// Combinaciones que funcionan en una manicura real. De aqui salen "Sorprendeme" y los
+// colores de compania cuando la clienta elige uno solo. Gris y negro solo aparecen en
+// combinaciones pensadas para ellos, nunca como relleno.
+const PALETTES: string[][] = [
+  ['rosa palo', 'blanco', 'dorado'],
+  ['rojo', 'blanco', 'dorado'],
+  ['vino', 'nude', 'dorado'],
+  ['fucsia', 'rosa palo', 'blanco'],
+  ['coral', 'blanco', 'dorado'],
+  ['nude', 'blanco', 'dorado'],
+  ['azul noche', 'celeste', 'plateado'],
+  ['celeste', 'blanco', 'lila'],
+  ['lila', 'rosa palo', 'blanco'],
+  ['esmeralda', 'nude', 'dorado'],
+  ['menta', 'blanco', 'dorado'],
+  ['amarillo', 'blanco', 'celeste'],
+  ['coral', 'amarillo', 'blanco'],
+  ['negro', 'dorado', 'blanco'],
+  ['negro', 'rojo', 'blanco'],
+].map((names) => names.map((n) => C[n]));
+
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/** Distancia entre dos colores: por debajo de ~110 un dibujo no se distingue del fondo. */
+function distance(a: string, b: string): number {
+  const [r1, g1, b1] = rgb(a);
+  const [r2, g2, b2] = rgb(b);
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
+}
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+/** Color para dibujar encima de `base` que se vea bien: uno de la paleta o blanco/vino. */
+function visibleOn(base: string, options: string[], r: () => number): string {
+  const ok = options.filter((c) => distance(c, base) >= 110);
+  if (ok.length) return pick(r, ok);
+  return [C['blanco'], C['dorado'], C['vino']].find((c) => distance(c, base) >= 110) ?? C['blanco'];
+}
+
+const PLAIN: NailKind[] = ['liso', 'french', 'ombre', 'aura'];
+const ART: NailKind[] = ['brillo', 'flores', 'hojas', 'corazones', 'estrellas', 'ondas', 'lineas', 'marmol', 'puntos'];
+
+function paletteFor(prefs: IdeaPrefs, r: () => number): string[] {
+  if (!prefs.colors.length) return pick(r, PALETTES);
+  if (prefs.colors.length >= 2) return prefs.colors;
+  // Un solo color: se acompana con los de una combinacion que lo incluya.
+  const mine = prefs.colors[0];
+  const matches = PALETTES.filter((p) => p.includes(mine));
+  const partners = matches.length ? pick(r, matches).filter((c) => c !== mine) : [C['blanco'], C['dorado']];
+  return [mine, ...partners];
+}
 
 export function makeIdea(prefs: IdeaPrefs, seed: number): NailIdea {
   const r = rng(seed);
-  const all = COLORS.map((c) => c.hex);
-  // Con gustos elegidos, casi siempre se respetan; a veces entra un neutro para dar contraste.
-  const colors = prefs.colors.length ? [...prefs.colors] : [pick(r, all), pick(r, all)];
-  if (colors.length === 1 || r() < 0.35) colors.push(pick(r, NEUTRALS));
-  const kinds = prefs.kinds.length ? prefs.kinds : KINDS.map((k) => k.id);
+  const palette = paletteFor(prefs, r);
+  // El primer color manda; los demas acompanan.
+  const main = prefs.colors.length >= 2 ? pick(r, palette) : palette[0];
+  const others = palette.filter((c) => c !== main);
 
-  const main = pick(r, colors);
-  const second = pick(r, colors.filter((c) => c !== main).length ? colors.filter((c) => c !== main) : NEUTRALS);
-  const mainKind = pick(r, kinds);
-  const otherKind = pick(r, kinds);
+  const wanted = prefs.kinds.length ? prefs.kinds : null;
+  const plains = wanted ? wanted.filter((k) => PLAIN.includes(k)) : PLAIN;
+  const arts = wanted ? wanted.filter((k) => ART.includes(k)) : ART;
+  const plainKind: NailKind = plains.length ? pick(r, plains) : 'liso';
+  const artKind: NailKind = arts.length ? pick(r, arts) : pick(r, plains.length > 1 ? plains.filter((k) => k !== plainKind) : plains);
 
-  const paint = (kind: NailKind, base: string, accent: string): NailPaint =>
-    kind === 'french' ? { kind, base: FRENCH_BASE, accent: base === NUDE ? accent : base } : { kind, base, accent };
+  const paint = (kind: NailKind, base: string): NailPaint => {
+    if (kind === 'french') return { kind, base: FRENCH_BASE, accent: visibleOn(FRENCH_BASE, [base, ...others], r) };
+    if (kind === 'ombre' || kind === 'aura') {
+      // Degradados: suaves, de un color claro al principal.
+      // El fondo del degradado es siempre claro y calido: nunca gris ni negro.
+      const soft = others.filter((c) => distance(c, base) >= 60 && luminance(c) > 0.7 && c !== C['plateado']);
+      return { kind, base: soft.length ? pick(r, soft) : C['blanco'], accent: base };
+    }
+    return { kind, base, accent: visibleOn(base, others, r) };
+  };
 
-  const a = paint(mainKind, main, second);
-  const b = paint(otherKind === mainKind ? 'liso' : otherKind, r() < 0.5 ? second : main, r() < 0.5 ? main : second);
+  const plain = paint(plainKind, main);
+  // La una decorada va sobre el color principal o sobre uno de compania claro.
+  const artBase = r() < 0.6 || !others.length ? main : pick(r, others);
+  const art = paint(artKind, artBase);
+
   const layout = r();
   let nails: NailPaint[];
-  if (layout < 0.3) nails = [a, a, a, a, a]; // todas iguales
-  else if (layout < 0.65) nails = [a, b, a, a, a]; // acento en el anular
-  else if (layout < 0.85) nails = [a, b, a, b, a]; // alternadas
-  else nails = [b, a, b, a, b];
+  if (!arts.length && plains.length <= 1) nails = [plain, plain, plain, plain, plain];
+  else if (layout < 0.35) nails = [plain, art, plain, plain, plain]; // acento en el anular
+  else if (layout < 0.65) nails = [plain, art, plain, art, plain]; // dos acentos
+  else if (layout < 0.8) nails = [art, plain, art, plain, art]; // alternadas
+  else if (layout < 0.92) nails = [art, art, art, art, art]; // todas decoradas
+  else nails = [plain, plain, plain, plain, plain];
 
   return {
     seed,
@@ -124,13 +199,19 @@ export function makeIdea(prefs: IdeaPrefs, seed: number): NailIdea {
   };
 }
 
-const colorName = (hex: string) => COLORS.find((c) => c.hex.toLowerCase() === hex.toLowerCase())?.name ?? 'color';
+const colorName = (hex: string) =>
+  hex === FRENCH_BASE ? 'rosa natural' : (COLORS.find((c) => c.hex.toLowerCase() === hex.toLowerCase())?.name ?? 'color');
 const KIND_TEXT: Record<NailKind, (p: NailPaint) => string> = {
   liso: (p) => `${colorName(p.base)} liso`,
   french: (p) => `french con punta en ${colorName(p.accent)}`,
   ombre: (p) => `degradado de ${colorName(p.accent)} a ${colorName(p.base)}`,
+  aura: (p) => `efecto aura en ${colorName(p.accent)} sobre ${colorName(p.base)}`,
   brillo: (p) => `${colorName(p.base)} con brillo ${colorName(p.accent)}`,
   flores: (p) => `${colorName(p.base)} con flores en ${colorName(p.accent)}`,
+  hojas: (p) => `${colorName(p.base)} con hojas en ${colorName(p.accent)}`,
+  corazones: (p) => `${colorName(p.base)} con corazones en ${colorName(p.accent)}`,
+  estrellas: (p) => `${colorName(p.base)} con destellos en ${colorName(p.accent)}`,
+  ondas: (p) => `${colorName(p.base)} con ondas en ${colorName(p.accent)}`,
   lineas: (p) => `${colorName(p.base)} con lineas en ${colorName(p.accent)}`,
   marmol: (p) => `efecto marmol en ${colorName(p.base)} y ${colorName(p.accent)}`,
   puntos: (p) => `${colorName(p.base)} con puntos en ${colorName(p.accent)}`,
