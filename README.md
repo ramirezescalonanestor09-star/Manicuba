@@ -50,7 +50,7 @@ pnpm dev
 ```
 
 Credenciales del tenant demo:
-- Enlace publico: <http://salon-demo.lvh.me:3000/agendar>
+- App de la clienta: <http://salon-demo.lvh.me:3000/m/salon-demo>
 - Dashboard: <http://salon-demo.lvh.me:3000/login> — `demo@manicuba.app` / `manicuba123`
 
 > `lvh.me` apunta a `127.0.0.1` por defecto, asi funcionan los subdominios sin tocar
