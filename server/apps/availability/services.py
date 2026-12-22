@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, time
 
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.appointments.models import Appointment
@@ -43,6 +44,10 @@ def assert_slot_free(
     if overlapping.exists():
         raise ValidationError({"detail": "Ya existe una cita en ese horario"})
 
+    # Horarios y bloqueos se definen en hora del salon: las fechas llegan en UTC y hay
+    # que pasarlas a hora local antes de comparar (si no, las 4 p.m. cuentan como 9 p.m.).
+    start_at = timezone.localtime(start_at)
+    end_at = timezone.localtime(end_at)
     day_of_week = start_at.weekday()  # 0 = lunes
     # Convertimos a 0=domingo como el schema original:
     day_of_week = (day_of_week + 1) % 7
