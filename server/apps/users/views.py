@@ -27,6 +27,26 @@ from .serializers import (
 )
 
 
+def _starter_schedule(tenant) -> None:
+    """Horario inicial de un salon nuevo: lunes a sabado de 9 a 6.
+
+    Sin horario, las clientas no ven horas libres y se aceptarian citas a cualquier hora.
+    La manicuri lo ajusta luego en Agenda.
+    """
+    from datetime import time
+
+    from django_tenants.utils import tenant_context
+
+    from apps.availability.models import AvailabilityWindow
+
+    with tenant_context(tenant):
+        if not AvailabilityWindow.objects.exists():
+            AvailabilityWindow.objects.bulk_create(
+                AvailabilityWindow(day_of_week=d, start_time=time(9, 0), end_time=time(18, 0))
+                for d in range(1, 7)  # 0 = domingo
+            )
+
+
 class RegisterView(APIView):
     """Registro: crea Tenant + Domain + User OWNER y devuelve sesion."""
 
@@ -47,6 +67,7 @@ class RegisterView(APIView):
         with schema_context("public"):
             serializer.is_valid(raise_exception=True)
             user = serializer.save()
+        _starter_schedule(user.tenant)
         refresh = RefreshToken.for_user(user)
         refresh["sub"] = str(user.id)
         refresh["tid"] = str(user.tenant_id or "")

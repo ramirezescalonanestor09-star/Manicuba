@@ -20,3 +20,8 @@ def test_is_valid_phone_accepts_e164_and_rejects_junk():
     assert is_valid_phone("55551234") is True
     assert is_valid_phone("123") is False
     assert is_valid_phone("abcde") is False
+
+
+def test_normalize_cuban_landline_gets_prefix():
+    assert normalize_phone("78123456") == "+5378123456"
+    assert normalize_phone("7-812-3456") == "+5378123456"

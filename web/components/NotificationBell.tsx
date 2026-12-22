@@ -26,6 +26,23 @@ const TYPE_ICON: Record<string, string> = {
   UPCOMING_REMINDER_CLIENT: '⏰',
 };
 
+const GROUP_LABEL: Record<string, string> = {
+  NEW_REQUEST: 'solicitudes nuevas',
+  NEW_MESSAGE: 'mensajes nuevos',
+  QUOTE_ACCEPTED: 'cotizaciones aceptadas',
+  QUOTE_REJECTED: 'cotizaciones rechazadas',
+  PAYMENT_RECORDED: 'cobros registrados',
+  UPCOMING_REMINDER_OPERATOR: 'citas proximas',
+};
+const GROUP_LINK: Record<string, string> = {
+  NEW_REQUEST: '/solicitudes',
+  NEW_MESSAGE: '/solicitudes',
+  QUOTE_ACCEPTED: '/solicitudes',
+  QUOTE_REJECTED: '/solicitudes',
+  PAYMENT_RECORDED: '/caja',
+  UPCOMING_REMINDER_OPERATOR: '/agenda',
+};
+
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const min = Math.round(diff / 60_000);
@@ -95,6 +112,17 @@ export function NotificationBell() {
     return () => document.removeEventListener('mousedown', onClick);
   }, [open]);
 
+  // Tres o mas avisos sin leer del mismo tipo se muestran como uno solo.
+  const unreadByType = new Map<string, Notification[]>();
+  for (const n of items) {
+    if (!n.readAt) unreadByType.set(n.eventType, [...(unreadByType.get(n.eventType) ?? []), n]);
+  }
+  const groups = [...unreadByType.entries()]
+    .filter(([, list]) => list.length >= 3)
+    .map(([type, list]) => ({ type, items: list, link: GROUP_LINK[type] ?? list[0].link ?? '#' }));
+  const grouped = new Set(groups.flatMap((g) => g.items.map((n) => n.id)));
+  const singles = items.filter((n) => !grouped.has(n.id));
+
   async function markOne(n: Notification) {
     if (n.readAt) return;
     setItems((curr) => curr.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
@@ -150,7 +178,32 @@ export function NotificationBell() {
                 Sin notificaciones por ahora.
               </p>
             ) : (
-              items.map((n) => (
+              groups.map((g) => (
+                <Link
+                  key={`g-${g.type}`}
+                  href={g.link}
+                  onClick={() => {
+                    setOpen(false);
+                    g.items.forEach(markOne);
+                  }}
+                  className="flex gap-3 border-b border-border bg-primary-soft/40 px-4 py-3 transition hover:bg-surface-2"
+                >
+                  <span className="text-xl leading-none">{TYPE_ICON[g.type] ?? '🔔'}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">
+                      {g.items.length} {GROUP_LABEL[g.type] ?? 'avisos nuevos'}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-fg-soft">
+                      {g.items.slice(0, 3).map((n) => n.body || n.title).join(' · ')}
+                    </p>
+                    <p className="mt-1 text-[11px] text-fg-muted">{relativeTime(g.items[0].createdAt)}</p>
+                  </div>
+                  <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-primary" />
+                </Link>
+              ))
+            )}
+            {items.length > 0 && (
+              singles.map((n) => (
                 <Link
                   key={n.id}
                   href={n.link || '#'}

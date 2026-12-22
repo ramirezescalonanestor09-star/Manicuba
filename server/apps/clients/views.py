@@ -109,9 +109,32 @@ class ClientViewSet(viewsets.ModelViewSet):
             if _birthday_soon(c.birthday, today):
                 birthdays.append({**base, "birthday": c.birthday.strftime("%m-%d")})
         retouch.sort(key=lambda r: r["daysSinceLastVisit"])
+
+        # Solicitudes que esperan a la manicuri o a la clienta.
+        from apps.requests.models import RequestStatus, ServiceRequest
+        from apps.requests.views import expire_quotes
+
+        expire_quotes()
+        waiting, to_schedule = [], []
+        open_reqs = ServiceRequest.objects.select_related("client", "quote", "appointment").filter(
+            status__in=[RequestStatus.QUOTED, RequestStatus.ACCEPTED]
+        )
+        for r in open_reqs:
+            row = {
+                "id": r.client_id, "fullName": r.client.full_name, "phoneE164": r.client.phone_e164,
+                "requestId": r.id, "publicToken": r.public_token,
+            }
+            if r.status == RequestStatus.ACCEPTED:
+                if getattr(r, "appointment", None) is None:
+                    to_schedule.append(row)
+            elif hasattr(r, "quote") and (now - r.quote.sent_at).days >= 1:
+                # Cotizada hace mas de un dia y sin respuesta: conviene un recordatorio.
+                waiting.append({**row, "daysWaiting": (now - r.quote.sent_at).days})
         return Response({
             "retouch": retouch,
             "birthdays": birthdays,
+            "quotesWaiting": waiting,
+            "toSchedule": to_schedule,
             "retouchDays": tenant.retouch_days,
             "birthdayDiscount": tenant.birthday_discount,
         })

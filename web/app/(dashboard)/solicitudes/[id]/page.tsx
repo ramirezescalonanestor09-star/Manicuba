@@ -16,7 +16,8 @@ import { siteUrl } from '@/lib/hosts';
 import { loadSession } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
-import { fmtDate, statusLabel } from '@/lib/format';
+import { fmtDate, fmtDateTime, statusLabel } from '@/lib/format';
+import { SlotPicker } from '@/components/SlotPicker';
 
 interface RequestFull {
   id: string;
@@ -39,7 +40,8 @@ interface RequestFull {
     acceptedAt: string | null;
     rejectedAt: string | null;
   } | null;
-  service?: { name: string } | null;
+  service?: { id: number; name: string } | null;
+  appointment?: { id: number; startAt: string; status: string } | null;
 }
 
 export default function RequestDetail() {
@@ -55,8 +57,36 @@ export default function RequestDetail() {
     [],
   );
 
+  const [slot, setSlot] = useState<{ iso: string; minutes: number } | null>(null);
+  const [scheduling, setScheduling] = useState(false);
   const session = typeof window !== 'undefined' ? loadSession() : null;
   const toast = useToast();
+
+  /** La clienta acepto sin hora: la manicuri crea la cita con una hora libre. */
+  async function schedule() {
+    if (!data || !slot) return;
+    setScheduling(true);
+    try {
+      await api('/appointments', {
+        method: 'POST',
+        json: {
+          clientId: Number(data.client.id),
+          serviceId: data.service?.id ?? null,
+          requestId: Number(data.id),
+          startAt: slot.iso,
+          endAt: new Date(new Date(slot.iso).getTime() + slot.minutes * 60000).toISOString(),
+          priceFinal: data.quote?.amount ?? null,
+          currency: data.quote?.currency ?? 'CUP',
+        },
+      });
+      setSlot(null);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo agendar');
+    } finally {
+      setScheduling(false);
+    }
+  }
 
   async function refresh() {
     try {
@@ -158,6 +188,32 @@ export default function RequestDetail() {
           </button>
         </div>
       </header>
+
+      {data.status === 'ACCEPTED' && !data.appointment && session && (
+        <section className="card border-primary/40">
+          <h2 className="text-lg font-semibold text-primary">Falta agendar esta cita</h2>
+          <p className="mt-1 text-sm text-fg-soft">
+            {data.client.fullName.split(' ')[0]} acepto la cotizacion sin fijar hora. Elige una de tus
+            horas libres y avisale.
+          </p>
+          <div className="mt-3">
+            <SlotPicker
+              slug={session.tenant.slug}
+              serviceId={data.service?.id}
+              value={slot?.iso ?? ''}
+              onChange={(iso, minutes) => setSlot(iso ? { iso, minutes } : null)}
+            />
+          </div>
+          <button className="btn-primary mt-4" disabled={!slot || scheduling} onClick={schedule}>
+            Agendar la cita
+          </button>
+        </section>
+      )}
+      {data.appointment && (
+        <p className="text-sm text-fg-soft">
+          <span className="chip chip-success">Cita: {fmtDateTime(data.appointment.startAt)}</span>
+        </p>
+      )}
 
       <section className="card">
         <h2 className="text-lg font-semibold text-primary">Lo que pide</h2>

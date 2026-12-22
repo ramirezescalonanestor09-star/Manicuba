@@ -125,6 +125,13 @@ La pagina publica `/m/<slug>` se instala como la app de ese salon, no como Manic
 
 Todo vive dentro de "Mis citas" y la portada del salon; la manicuri lo ajusta en Ajustes.
 
+- **Horas libres**: al pedir la cita la clienta elige dia y hora entre las que el salon
+  tiene libres (`GET /api/public/tenants/<slug>/slots/?date=&serviceId=`), segun horario,
+  bloqueos y citas ya puestas. Al aceptar la cotizacion nunca se inventa una hora: si no
+  pidio ninguna o ya la ocuparon, elige otra alli mismo o acepta y la manicuri la agenda
+  desde la solicitud ("Por agendar"). Un salon nuevo arranca con horario lunes a sabado 9-6.
+- **Cotizaciones**: valen 7 dias si no se indica otra fecha y luego quedan vencidas; las
+  que llevan mas de un dia sin respuesta salen en Clientas > "Para escribirles hoy".
 - **Diario de unas**: en cada cita la manicuri sube la "Foto del resultado"
   (`POST /api/appointments/<id>/photo/`) y la clienta la ve en su diario.
 - **Juega con ideas** (`/m/<slug>/ideas`): para la clienta que no sabe que hacerse. Elige

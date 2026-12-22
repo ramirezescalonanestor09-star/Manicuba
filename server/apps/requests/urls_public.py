@@ -8,6 +8,7 @@ from .views import (
     PublicMeView,
     PublicRequestCreateView,
     PublicRequestView,
+    PublicSlotsView,
     PublicTenantView,
     PublicWaitlistView,
 )
@@ -18,6 +19,7 @@ urlpatterns = [
     path("me/waitlist/", PublicWaitlistView.as_view()),
     path("tenants/<slug:slug>/", PublicTenantView.as_view()),
     path("tenants/<slug:slug>/requests/", PublicRequestCreateView.as_view()),
+    path("tenants/<slug:slug>/slots/", PublicSlotsView.as_view()),
     path("requests/<str:token>/", PublicRequestView.as_view()),
     path("requests/<str:token>/decision/", PublicDecisionView.as_view()),
     path("threads/<str:token>/messages/", PublicThreadMessagesView.as_view()),

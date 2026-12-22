@@ -71,7 +71,57 @@ def assert_slot_free(
         (e.start_time, e.end_time) for e in extras if e.start_time and e.end_time
     ]
     if not candidates:
-        return  # sin ventanas: tratamos como always-on (igual que Node)
+        # Salon sin ningun horario configurado: se acepta cualquier hora. Pero si tiene
+        # horario y ese dia no trabaja (domingo, por ejemplo), el dia esta cerrado.
+        if not AvailabilityWindow.objects.exists():
+            return
+        raise ValidationError({"detail": "Ese dia no trabajas segun tu horario"})
 
     if not any(s <= start_t and end_t <= e for s, e in candidates):
         raise ValidationError({"detail": "Esa hora esta fuera de tu horario disponible"})
+
+
+def free_slots(day, duration_min: int = 60, step_min: int = 30) -> list[datetime]:
+    """Horas de inicio libres de un dia (hora del salon) para una cita de esa duracion.
+
+    Respeta horario, bloqueos, citas ya puestas y deja al menos una hora de margen.
+    Sin horario configurado no devuelve nada: la manicuri coordina la hora a mano.
+    """
+    from datetime import timedelta
+
+    tz = timezone.get_current_timezone()
+    dow = (day.weekday() + 1) % 7
+    exceptions = list(AvailabilityException.objects.filter(date=day))
+    ranges = [(w.start_time, w.end_time) for w in AvailabilityWindow.objects.filter(day_of_week=dow)]
+    ranges += [
+        (e.start_time, e.end_time)
+        for e in exceptions
+        if e.type == ExceptionType.EXTRA and e.start_time and e.end_time
+    ]
+    blocks = [e for e in exceptions if e.type == ExceptionType.BLOCKED]
+    if any(not (b.start_time and b.end_time) for b in blocks):
+        return []  # dia completo bloqueado
+
+    day_start = datetime.combine(day, time(0, 0), tzinfo=tz)
+    busy = list(
+        Appointment.objects.filter(
+            status__in=("PENDING", "CONFIRMED"),
+            start_at__lt=day_start + timedelta(days=1),
+            end_at__gt=day_start,
+        ).values_list("start_at", "end_at")
+    )
+    earliest = timezone.now() + timedelta(hours=1)
+    length = timedelta(minutes=duration_min)
+    out: set[datetime] = set()
+    for start_t, end_t in ranges:
+        cur = datetime.combine(day, start_t, tzinfo=tz)
+        limit = datetime.combine(day, end_t, tzinfo=tz)
+        while cur + length <= limit:
+            end = cur + length
+            free = cur >= earliest and not any(s < end and e > cur for s, e in busy)
+            if free and not any(
+                _overlap(cur.time(), end.time(), b.start_time, b.end_time) for b in blocks
+            ):
+                out.add(cur)
+            cur += timedelta(minutes=step_min)
+    return sorted(out)

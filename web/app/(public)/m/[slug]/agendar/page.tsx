@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { takePendingIdea } from '@/lib/nail-ideas';
+import { SlotPicker } from '@/components/SlotPicker';
 import Link from 'next/link';
 import {
   Calendar,
@@ -421,12 +422,12 @@ export default function AgendarPage() {
               </div>
             </div>
             <div className="mt-4">
-              <label className="label">Fecha y hora preferidas (opcional)</label>
-              <input
-                className="input"
-                type="datetime-local"
+              <p className="label">Dia y hora que prefieres (opcional)</p>
+              <SlotPicker
+                slug={params.slug}
+                serviceId={chosenService?.id}
                 value={form.requestedSlot}
-                onChange={(e) => update('requestedSlot', e.target.value)}
+                onChange={(iso) => update('requestedSlot', iso)}
               />
             </div>
           </Section>

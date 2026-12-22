@@ -27,6 +27,8 @@ interface PublicRequest {
   status: string;
   description: string;
   requestedSlot: string | null;
+  service?: { id: number; name: string } | null;
+  appointment?: { id: number; startAt: string; status: string } | null;
   tenant: {
     businessName: string;
     ownerName: string;
@@ -168,16 +170,30 @@ export default async function PublicRequestPage({
               {request.quote.message && (
                 <p className="whitespace-pre-line text-fg-soft">{request.quote.message}</p>
               )}
-              {!request.quote.acceptedAt && !request.quote.rejectedAt && (
+              {!request.quote.acceptedAt && !request.quote.rejectedAt && request.status === 'QUOTED' && (
                 <div className="mt-5">
-                  <QuoteDecision token={request.publicToken} />
+                  <QuoteDecision
+                    token={request.publicToken}
+                    slug={request.tenant.slug}
+                    serviceId={request.service?.id}
+                  />
                 </div>
               )}
               {request.quote.acceptedAt && (
                 <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 size={20} className="shrink-0" />
                   <p className="text-sm">
-                    Aceptaste esta cotizacion. Tu cita esta confirmada.
+                    {request.appointment
+                      ? `Aceptaste esta cotizacion. Tu cita: ${fmtDateTime(request.appointment.startAt)}`
+                      : 'Aceptaste esta cotizacion. La manicuri te escribira para cuadrar el dia y la hora.'}
+                  </p>
+                </div>
+              )}
+              {request.status === 'EXPIRED' && (
+                <div className="mt-5 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-800 dark:text-amber-200">
+                  <Clock size={20} className="shrink-0" />
+                  <p className="text-sm">
+                    Esta cotizacion vencio. Escribele a tu manicuri por el chat para que te la renueve.
                   </p>
                 </div>
               )}

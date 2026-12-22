@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta as _timedelta
 
 from django.conf import settings
 from django.db import connection, transaction
@@ -12,7 +13,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.appointments.models import Appointment, AppointmentStatus
-from apps.appointments.slot_calculator import compute_appointment_slot
 from apps.availability.services import assert_slot_free
 from apps.clients.models import Client
 from apps.common.audit import log_action
@@ -31,15 +31,20 @@ from .serializers import (
     ServiceRequestSerializer,
 )
 
+QUOTE_VALID_FOR = _timedelta(days=7)
+
 
 class RequestViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ServiceRequestSerializer
     permission_classes = [IsAuthenticated, IsTenantUser]
     queryset = (
-        ServiceRequest.objects.select_related("client", "service", "quote").prefetch_related("images").all()
+        ServiceRequest.objects.select_related("client", "service", "quote", "appointment")
+        .prefetch_related("images")
+        .all()
     )
 
     def get_queryset(self):
+        expire_quotes()
         qs = super().get_queryset()
         status_filter = self.request.query_params.get("status")
         if status_filter:
@@ -70,7 +75,8 @@ class RequestViewSet(viewsets.ReadOnlyModelViewSet):
                 "amount": payload["amount"],
                 "currency": payload["currency"],
                 "message": payload.get("message", ""),
-                "valid_until": payload.get("validUntil"),
+                # Sin fecha indicada, la cotizacion vale una semana.
+                "valid_until": payload.get("validUntil") or timezone.now() + QUOTE_VALID_FOR,
                 "sent_at": timezone.now(),
             },
         )
@@ -195,6 +201,7 @@ class PublicRequestView(APIView):
     throttle_scope = "public_read"
 
     def get(self, request, token: str):
+        expire_quotes()
         req = (
             ServiceRequest.objects.select_related("client", "service", "quote")
             .prefetch_related("images")
@@ -226,6 +233,8 @@ class PublicDecisionView(APIView):
         s = DecisionSerializer(data=request.data)
         s.is_valid(raise_exception=True)
 
+        expire_quotes()
+        req.refresh_from_db(fields=["status"])
         if s.validated_data["decision"] == "REJECT":
             with transaction.atomic():
                 req.quote.rejected_at = timezone.now()
@@ -234,37 +243,115 @@ class PublicDecisionView(APIView):
                 req.save(update_fields=["status"])
             return Response({"status": "REJECTED"})
 
-        slot = compute_appointment_slot(
-            requested_slot=req.requested_slot,
-            service_duration_min=req.service.duration_min if req.service_id else None,
-        )
-        assert_slot_free(slot.start, slot.end)
+        if req.status == RequestStatus.ACCEPTED:
+            # Doble toque o recarga: ya estaba aceptada.
+            appt = Appointment.objects.filter(request=req).first()
+            return Response({"status": "ACCEPTED", "appointmentId": appt.id if appt else None,
+                             "needsSchedule": appt is None})
+        if req.status != RequestStatus.QUOTED:
+            return Response(
+                {"detail": "Esta cotizacion ya no esta disponible. Escribele a tu manicuri.",
+                 "code": "quote_closed"},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        # La hora: la que elige ahora, o la que pidio al enviar la solicitud. Nunca se
+        # inventa una: si no hay hora valida la clienta escoge otra o acepta sin hora
+        # (`coordinate`) y la manicuri la agenda despues.
+        from datetime import timedelta
+
+        from rest_framework.exceptions import ValidationError
+
+        data = s.validated_data
+        chosen = data.get("slot") or req.requested_slot
+        duration = req.service.duration_min if req.service_id else 60
+        slot_ok = False
+        if chosen and not data.get("coordinate"):
+            if chosen <= timezone.now():
+                problem = ("needs_slot", "La fecha que pediste ya paso. Elige otra hora.")
+            else:
+                try:
+                    assert_slot_free(chosen, chosen + timedelta(minutes=duration))
+                    slot_ok, problem = True, None
+                except ValidationError:
+                    problem = ("slot_taken", "Esa hora ya no esta libre. Elige otra.")
+        else:
+            problem = ("needs_slot", "Elige el dia y la hora de tu cita.")
+        if not slot_ok and not data.get("coordinate"):
+            return Response({"detail": problem[1], "code": problem[0]}, status=status.HTTP_409_CONFLICT)
+
+        appt = None
         with transaction.atomic():
             req.quote.accepted_at = timezone.now()
             req.quote.save(update_fields=["accepted_at"])
             req.status = RequestStatus.ACCEPTED
-            req.save(update_fields=["status"])
-            appt = Appointment.objects.create(
-                client=req.client,
-                service=req.service,
-                request=req,
-                start_at=slot.start,
-                end_at=slot.end,
-                status=AppointmentStatus.CONFIRMED,
-                price_final=req.quote.amount,
-                currency=req.quote.currency,
-            )
+            if slot_ok:
+                req.requested_slot = chosen
+            req.save(update_fields=["status", "requested_slot"])
+            if slot_ok:
+                appt = Appointment.objects.create(
+                    client=req.client,
+                    service=req.service,
+                    request=req,
+                    start_at=chosen,
+                    end_at=chosen + timedelta(minutes=duration),
+                    status=AppointmentStatus.CONFIRMED,
+                    price_final=req.quote.amount,
+                    currency=req.quote.currency,
+                )
 
-        from apps.notifications.tasks import schedule_appointment_reminder
-        job = schedule_appointment_reminder(appt.id, slot.start)
-        if job:
-            Appointment.objects.filter(pk=appt.pk).update(reminder_job_id=job)
+        if appt:
+            from apps.notifications.tasks import schedule_appointment_reminder
+            job = schedule_appointment_reminder(appt.id, appt.start_at)
+            if job:
+                Appointment.objects.filter(pk=appt.pk).update(reminder_job_id=job)
 
         log_action(
             tenant=connection.tenant, action="ACCEPT_QUOTE", entity="ServiceRequest",
-            entity_id=req.id, metadata={"appointmentId": appt.id},
+            entity_id=req.id, metadata={"appointmentId": appt.id if appt else None},
         )
-        return Response({"status": "ACCEPTED", "appointmentId": appt.id})
+        return Response({"status": "ACCEPTED", "appointmentId": appt.id if appt else None,
+                         "needsSchedule": appt is None})
+
+
+class PublicSlotsView(APIView):
+    """Horas libres de un dia, para que la clienta elija sin adivinar."""
+
+    permission_classes = [AllowAny]
+    throttle_scope = "public_read"
+
+    def get(self, request, slug: str):
+        from datetime import date as date_cls
+
+        from apps.availability.models import AvailabilityWindow
+        from apps.availability.services import free_slots
+        from apps.services.models import Service
+
+        if connection.tenant.schema_name != slug:  # type: ignore[attr-defined]
+            return Response({"detail": "Manicuri no encontrada"}, status=404)
+        try:
+            day = date_cls.fromisoformat(request.query_params.get("date", ""))
+        except ValueError:
+            return Response({"detail": "Fecha invalida", "code": "invalid_date"}, status=400)
+        duration = 60
+        service_id = request.query_params.get("serviceId")
+        if service_id and service_id.isdigit():
+            svc = Service.objects.filter(pk=int(service_id), active=True).first()
+            duration = svc.duration_min if svc else 60
+        return Response({
+            "date": day.isoformat(),
+            "durationMin": duration,
+            # Sin horario configurado no se ofrecen horas: se coordina con la manicuri.
+            "hasSchedule": AvailabilityWindow.objects.exists(),
+            "slots": [s.isoformat() for s in free_slots(day, duration)],
+        })
+
+
+def expire_quotes() -> None:
+    """Las cotizaciones que pasaron su fecha de validez sin respuesta quedan vencidas."""
+    ServiceRequest.objects.filter(
+        status=RequestStatus.QUOTED, quote__valid_until__lt=timezone.now()
+    ).update(status=RequestStatus.EXPIRED)
 
 
 def _resolve_public_client(data):

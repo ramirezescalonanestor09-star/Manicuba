@@ -12,7 +12,8 @@ def normalize_phone(raw: str) -> str:
         return trimmed
     if trimmed.startswith("00"):
         return "+" + trimmed[2:]
-    if re.fullmatch(r"5\d{7}", trimmed):
+    # En Cuba todos los numeros tienen 8 digitos: moviles (5x, 6x) y fijos con su codigo.
+    if re.fullmatch(r"[2-7]\d{7}", trimmed):
         return "+53" + trimmed
     return "+" + trimmed if not trimmed.startswith("+") else trimmed
 

@@ -47,6 +47,7 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
     quote = QuoteSerializer(read_only=True)
     client = serializers.SerializerMethodField(read_only=True)
     service = serializers.SerializerMethodField(read_only=True)
+    appointment = serializers.SerializerMethodField(read_only=True)
     inspiration = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
@@ -55,6 +56,7 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
             "id", "publicToken", "description", "allergiesNote",
             "budgetEstimate", "preferredCurrency", "preferredChannel",
             "requestedSlot", "status", "images", "quote", "client", "service", "inspiration",
+            "appointment",
             "createdAt",
         )
         read_only_fields = fields
@@ -69,6 +71,11 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
             "id": c.id, "fullName": c.full_name, "phoneE164": c.phone_e164,
             "email": c.email or None,
         }
+
+    def get_appointment(self, obj):
+        # Cita vigente de esta solicitud. Aceptada y sin cita = falta agendarla.
+        a = getattr(obj, "appointment", None)
+        return {"id": a.id, "startAt": a.start_at.isoformat(), "status": a.status} if a else None
 
     def get_service(self, obj):
         return {"id": obj.service.id, "name": obj.service.name} if obj.service_id else None
@@ -112,6 +119,9 @@ class PublicRequestCreateSerializer(serializers.Serializer):
 class DecisionSerializer(serializers.Serializer):
     decision = serializers.ChoiceField(choices=[("ACCEPT", "ACCEPT"), ("REJECT", "REJECT")])
     note = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    # Hora elegida al aceptar, o `coordinate` para aceptar y cuadrar la hora despues.
+    slot = serializers.DateTimeField(required=False, allow_null=True)
+    coordinate = serializers.BooleanField(required=False, default=False)
 
 
 class PublicTenantSerializer(serializers.Serializer):

@@ -142,15 +142,15 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_CLASSES": (
-        "rest_framework.throttling.AnonRateThrottle",
+        "apps.common.throttling.SalonAnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
-        "rest_framework.throttling.ScopedRateThrottle",
+        "apps.common.throttling.SalonScopedRateThrottle",
     ),
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "120/min",
+        "anon": "240/min",
         "user": "600/min",
-        "public_write": "10/min",
-        "public_read": "60/min",
+        "public_write": "30/min",
+        "public_read": "120/min",
     },
     "EXCEPTION_HANDLER": "apps.common.exceptions.manicuba_exception_handler",
     # El frontend consume listas planas y numeros (no strings) para los importes.
