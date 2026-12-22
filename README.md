@@ -229,6 +229,13 @@ cd server && pytest
 Suite incluida: `test_phone` (normalizacion E.164 cubana), `test_slot_calculator`
 (reglas de reserva al aceptar), `test_notifications_defaults` (catalogo de eventos).
 
+### Simulacion de un salon
+
+`python scripts/simular.py` (desde `server/`, con el servidor en marcha) registra un salon
+de prueba y hace pasar 40 clientas inventadas por todo el recorrido: solicitud, cotizacion,
+aceptar eligiendo hora, cobro. Al final dice si alguna recibio un error o si se creo una
+cita fuera de horario. Util para comprobar que un cambio no rompio el flujo principal.
+
 ## Capacidad y rendimiento
 
 Para dimensionar tu VPS y saber cuantas manicuris + clientas concurrentes aguanta,
