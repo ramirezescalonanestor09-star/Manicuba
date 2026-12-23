@@ -1,0 +1,62 @@
+[project]
+name = "manicuba"
+version = "0.2.0"
+description = "Manicuba — SaaS multi-tenant para manicuris cubanas (Django + DRF)."
+requires-python = ">=3.12"
+dependencies = [
+  "Django>=5.1,<5.2",
+  "djangorestframework>=3.15,<3.16",
+  "django-tenants>=3.7,<3.8",
+  "djangorestframework-simplejwt>=5.3,<5.4",
+  "drf-spectacular>=0.27,<0.28",
+  "django-cors-headers>=4.5,<4.7",
+  "django-storages[s3]>=1.14,<1.15",
+  "Pillow>=10.4,<13",
+  "celery>=5.4,<5.5",  # sin el extra [redis]: fija redis<6 y choca con la linea de abajo
+  "django-celery-beat>=2.7,<2.8",
+  "channels>=4.1,<4.2",
+  "channels-redis>=4.2,<4.3",
+  "daphne>=4.1,<4.2",
+  "argon2-cffi>=23.1,<24",
+  "psycopg[binary]>=3.2,<4",
+  "python-dotenv>=1.0,<2",
+  "gunicorn>=23.0,<24",
+  "requests>=2.32,<3",
+  "pywebpush>=2.0,<3",
+  "redis>=6.1,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9",
+  "pytest-django>=4.9,<5",
+  "pytest-asyncio>=0.24,<1",
+  "ruff>=0.7,<1",
+  "freezegun>=1.5,<2",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = { find = { include = ["manicuba*", "apps*"] } }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "RUF"]
+ignore = [
+  "E501",      # line length (lo cubre fmt / autocolapso editor)
+  "RUF012",    # mutable class attributes sin ClassVar (DRF usa esto siempre)
+  "B904",      # raise from exc ... (en adapter de SMS es intencional)
+  "UP007",     # Union[X, None] ya con T | None en nuevas; ignoramos para compat
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "manicuba.settings.dev"
+python_files = ["test_*.py", "tests.py"]
+addopts = "-ra --strict-markers"
