@@ -125,6 +125,11 @@ La pagina publica `/m/<slug>` se instala como la app de ese salon, no como Manic
 
 Todo vive dentro de "Mis citas" y la portada del salon; la manicuri lo ajusta en Ajustes.
 
+- **Fotos ligeras**: las fotos se reducen en el telefono antes de subirse (`lib/shrink-image.ts`):
+  una foto de camara de varios MB sale en unos cientos de KB.
+- **La clienta gestiona su cita** desde "Mis citas": confirma que va, la cambia a otra
+  hora libre o la cancela, respetando el aviso minimo que fija el salon (12 h por defecto).
+- **Preguntas frecuentes** del salon (Ajustes) visibles en su app.
 - **Horas libres**: al pedir la cita la clienta elige dia y hora entre las que el salon
   tiene libres (`GET /api/public/tenants/<slug>/slots/?date=&serviceId=`), segun horario,
   bloqueos y citas ya puestas. Al aceptar la cotizacion nunca se inventa una hora: si no
@@ -156,6 +161,21 @@ Todo vive dentro de "Mis citas" y la portada del salon; la manicuri lo ajusta en
 
 Los avisos aparecen dentro de la app y como atajos de WhatsApp para la manicuri; el
 push automatico al telefono de la clienta queda para el paso siguiente (claves VAPID).
+
+## Menos trabajo para la manicuri
+
+- **Mi horario** (Agenda → Mi horario): horario semanal con pausas y dias cerrados. De ahi
+  salen las horas que ven las clientas.
+- **Cotizacion automatica** (opcional, Ajustes): un servicio con precio fijo y sin fotos se
+  cotiza solo; la clienta acepta y elige su hora sin esperar. Lo que lleva fotos o diseno a
+  medida sigue pasando por la manicuri, que ve el precio del servicio ya propuesto.
+- **Salon nuevo con contenido**: horario, cinco servicios (sin precio), dos plantillas y
+  tres consejos de ejemplo, todo editable.
+- **Para escribirles hoy** (Clientas): por agendar, citas de manana sin confirmar,
+  cotizaciones sin respuesta, retoques y cumpleanos, con el WhatsApp ya redactado.
+- **Como va tu negocio** (Caja): ultimos 30 dias: que servicios dejan mas, cuantas
+  solicitudes aceptan, cuantas no vinieron, dias mas llenos.
+- **Cartel con QR** (Ajustes → Ver cartel) para imprimir o compartir.
 
 ## Suscripcion e "invita a otra manicuri"
 
@@ -226,8 +246,14 @@ personalizar manifest por tenant).
 cd server && pytest
 ```
 
-Suite incluida: `test_phone` (normalizacion E.164 cubana), `test_slot_calculator`
-(reglas de reserva al aceptar), `test_notifications_defaults` (catalogo de eventos).
+Necesita el Postgres del proyecto en marcha (crea su propia base `test_*`). Incluye:
+
+- `test_booking_flow`: el recorrido de reservas contra la API real, con dos salones de
+  prueba: horas libres, aceptar con y sin hora, dos clientas a la misma hora, cotizacion
+  vencida y automatica, la clienta confirma/cambia/cancela su cita, aislamiento entre
+  salones, y una prueba por cada correccion de la auditoria (ver `docs/AUDITORIA.md`).
+- `test_phone` (telefonos cubanos), `test_subscription` (fechas de la suscripcion) y
+  `test_notifications_defaults` (catalogo de avisos).
 
 ### Simulacion de un salon
 
@@ -274,8 +300,8 @@ systemctl enable --now gunicorn daphne celery celery-beat nginx
 
 ## Resolucion de problemas
 
-- **`P1000: Authentication failed`**: hay otro Postgres en 5432 y Docker esta en 5433.
-  Chequea `apps/api/.env` → `POSTGRES_PORT=5433`.
+- **La API no conecta a la base**: hay otro Postgres en 5432 y el de Docker esta en 5433.
+  Revisa `server/.env` → `POSTGRES_PORT=5433`.
 - **`EADDRINUSE :8000`**: otro proceso tiene el puerto, `fuser -k 8000/tcp`.
 - **`channels_redis` falla al conectar**: Redis caido o apuntando a otro puerto;
   verifica `REDIS_URL`.

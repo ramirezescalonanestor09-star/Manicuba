@@ -138,18 +138,14 @@ class PublicRequestCreateView(APIView):
             phone_e164=phone,
             defaults={"full_name": data["fullName"], "email": data.get("email", "") or ""},
         )
-        # Si ya existia no se toca su ficha: cualquiera puede escribir un telefono
-        # ajeno en el formulario publico. Solo se completa el correo si faltaba.
+        # Si ya existia no se toca su ficha (ni siquiera el correo): cualquiera puede
+        # escribir un telefono ajeno en el formulario publico.
         if client_created and data.get("ref"):
             # Llego por la invitacion de una amiga.
             referrer = Client.objects.filter(referral_code=data["ref"]).exclude(pk=client.pk).first()
             if referrer:
                 client.referred_by = referrer
                 client.save(update_fields=["referred_by"])
-        if not client_created and data.get("email") and not client.email:
-            client.email = data["email"]
-            client.save(update_fields=["email"])
-
         with transaction.atomic():
             req = ServiceRequest.objects.create(
                 client=client,
@@ -173,6 +169,8 @@ class PublicRequestCreateView(APIView):
                     width=processed.width, height=processed.height, size=processed.size,
                 )
 
+        auto_quoted = _auto_quote(tenant, req, has_photos=bool(images))
+
         # El signal `on_request_created` dispara las notificaciones (in-app + email + push).
         log_action(
             tenant=tenant, action="CREATE_PUBLIC_REQUEST", entity="ServiceRequest",
@@ -182,6 +180,7 @@ class PublicRequestCreateView(APIView):
         return Response(
             {
                 "requestId": req.id,
+                "autoQuoted": auto_quoted,
                 "publicToken": req.public_token,
                 "threadToken": thread.public_token if hasattr(thread, "public_token") else None,
                 "publicUrl": f"{settings.WEB_PUBLIC_URL}/r/{req.public_token}",
@@ -212,6 +211,11 @@ class PublicRequestView(APIView):
             return Response({"detail": "No encontrado"}, status=404)
         tenant = connection.tenant  # type: ignore[attr-defined]
         data = ServiceRequestSerializer(req).data
+        # Quien tiene el enlace no es necesariamente la duena de la ficha (alguien pudo
+        # escribir su telefono): no se devuelven su correo, su telefono ni su apellido.
+        data["client"] = {
+            "fullName": req.client.full_name.split(" ")[0], "phoneE164": "", "email": None,
+        }
         data["tenant"] = {
             "businessName": tenant.business_name, "ownerName": tenant.owner_name,
             "phoneE164": tenant.phone_e164, "slug": tenant.slug,
@@ -236,6 +240,13 @@ class PublicDecisionView(APIView):
         expire_quotes()
         req.refresh_from_db(fields=["status"])
         if s.validated_data["decision"] == "REJECT":
+            if req.status == RequestStatus.REJECTED:
+                return Response({"status": "REJECTED"})
+            if req.status != RequestStatus.QUOTED:
+                # Ya aceptada (con o sin cita) o vencida: no se deshace desde aqui.
+                return _conflict(
+                    "quote_closed", "Esta cotizacion ya no se puede rechazar. Escribele a tu manicuri."
+                )
             with transaction.atomic():
                 req.quote.rejected_at = timezone.now()
                 req.quote.save(update_fields=["rejected_at"])
@@ -265,40 +276,40 @@ class PublicDecisionView(APIView):
         data = s.validated_data
         chosen = data.get("slot") or req.requested_slot
         duration = req.service.duration_min if req.service_id else 60
-        slot_ok = False
-        if chosen and not data.get("coordinate"):
+        coordinate = bool(data.get("coordinate"))
+        if not coordinate:
+            if not chosen:
+                return _conflict("needs_slot", "Elige el dia y la hora de tu cita.")
             if chosen <= timezone.now():
-                problem = ("needs_slot", "La fecha que pediste ya paso. Elige otra hora.")
-            else:
-                try:
-                    assert_slot_free(chosen, chosen + timedelta(minutes=duration))
-                    slot_ok, problem = True, None
-                except ValidationError:
-                    problem = ("slot_taken", "Esa hora ya no esta libre. Elige otra.")
-        else:
-            problem = ("needs_slot", "Elige el dia y la hora de tu cita.")
-        if not slot_ok and not data.get("coordinate"):
-            return Response({"detail": problem[1], "code": problem[0]}, status=status.HTTP_409_CONFLICT)
+                return _conflict("needs_slot", "La fecha que pediste ya paso. Elige otra hora.")
+        slot_ok = not coordinate
 
         appt = None
-        with transaction.atomic():
-            req.quote.accepted_at = timezone.now()
-            req.quote.save(update_fields=["accepted_at"])
-            req.status = RequestStatus.ACCEPTED
-            if slot_ok:
-                req.requested_slot = chosen
-            req.save(update_fields=["status", "requested_slot"])
-            if slot_ok:
-                appt = Appointment.objects.create(
-                    client=req.client,
-                    service=req.service,
-                    request=req,
-                    start_at=chosen,
-                    end_at=chosen + timedelta(minutes=duration),
-                    status=AppointmentStatus.CONFIRMED,
-                    price_final=req.quote.amount,
-                    currency=req.quote.currency,
-                )
+        try:
+            with transaction.atomic():
+                if slot_ok:
+                    # Comprobar y crear bajo el mismo candado: dos clientas no se llevan
+                    # la misma hora aunque acepten a la vez.
+                    assert_slot_free(chosen, chosen + timedelta(minutes=duration))
+                req.quote.accepted_at = timezone.now()
+                req.quote.save(update_fields=["accepted_at"])
+                req.status = RequestStatus.ACCEPTED
+                if slot_ok:
+                    req.requested_slot = chosen
+                req.save(update_fields=["status", "requested_slot"])
+                if slot_ok:
+                    appt = Appointment.objects.create(
+                        client=req.client,
+                        service=req.service,
+                        request=req,
+                        start_at=chosen,
+                        end_at=chosen + timedelta(minutes=duration),
+                        status=AppointmentStatus.CONFIRMED,
+                        price_final=req.quote.amount,
+                        currency=req.quote.currency,
+                    )
+        except ValidationError:
+            return _conflict("slot_taken", "Esa hora ya no esta libre. Elige otra.")
 
         if appt:
             from apps.notifications.tasks import schedule_appointment_reminder
@@ -345,6 +356,31 @@ class PublicSlotsView(APIView):
             "hasSchedule": AvailabilityWindow.objects.exists(),
             "slots": [s.isoformat() for s in free_slots(day, duration)],
         })
+
+
+def _conflict(code: str, detail: str) -> Response:
+    return Response({"detail": detail, "code": code}, status=status.HTTP_409_CONFLICT)
+
+
+def _auto_quote(tenant, req: ServiceRequest, has_photos: bool) -> bool:
+    """Cotiza sola una solicitud de precio fijo, si el salon lo activo.
+
+    Solo cuando no hay nada que valorar: un servicio con precio en la moneda del salon y
+    ninguna foto ni diseno de referencia. Lo demas sigue pasando por la manicuri.
+    """
+    if not tenant.auto_quote or not req.service_id or has_photos or req.inspiration_id:
+        return False
+    price = getattr(req.service, f"price_{tenant.default_currency.lower()}", None)
+    if not price:
+        return False
+    Quote.objects.create(
+        request=req, amount=price, currency=tenant.default_currency,
+        message=f"Precio de {req.service.name}. Acepta y elige tu hora.",
+        valid_until=timezone.now() + QUOTE_VALID_FOR, sent_at=timezone.now(),
+    )
+    req.status = RequestStatus.QUOTED
+    req.save(update_fields=["status"])
+    return True
 
 
 def expire_quotes() -> None:
@@ -493,6 +529,9 @@ class PublicMeView(APIView):
                 "amountPaid": float(a.amount_paid) if a.paid_at and a.amount_paid is not None else None,
                 "requestToken": a.request.public_token if a.request_id else None,
                 "photo": a.result_photo.name if a.result_photo else None,
+                "serviceId": a.service_id,
+                "clientConfirmedAt": a.client_confirmed_at,
+                "canChange": _client_can_change(tenant, a),
             }
 
         now = timezone.now()
@@ -555,3 +594,117 @@ class PublicMeView(APIView):
             "appointments": [appt_data(a) for a in appts],
             "requests": [req_data(r) for r in reqs.order_by("-created_at")[:100]],
         })
+
+
+def _client_can_change(tenant, appt: Appointment) -> bool:
+    """La clienta puede cancelar o mover su cita si falta el aviso minimo del salon."""
+    if appt.status not in (AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED) or appt.paid_at:
+        return False
+    return appt.start_at - timezone.now() >= _timedelta(hours=tenant.cancel_hours)
+
+
+class PublicAppointmentActionView(APIView):
+    """POST /api/public/me/appointments/<id>/<confirm|cancel|reschedule>/.
+
+    Body: {clientKey?, requestTokens?, slot?}. La cita tiene que ser de quien llama: de la
+    clienta de la llave personal, o de una solicitud hecha desde ese telefono.
+    """
+
+    permission_classes = [AllowAny]
+    throttle_scope = "public_write"
+
+    def post(self, request, pk: int, action: str):
+        from rest_framework.exceptions import ValidationError
+
+        from apps.availability.services import assert_slot_free
+        from apps.engagement.models import WaitlistEntry
+        from apps.notifications.models import EventType
+        from apps.notifications.signals import notify_staff, when_text
+
+        tenant = connection.tenant  # type: ignore[attr-defined]
+        client, _, tokens = _resolve_public_client(request.data)
+        qs = Appointment.objects.select_related("client", "service", "request")
+        if client:
+            qs = qs.filter(client=client)
+        elif tokens:
+            qs = qs.filter(request__public_token__in=tokens)
+        else:
+            qs = qs.none()
+        appt = qs.filter(pk=pk).first()
+        if not appt:
+            return Response({"detail": "Cita no encontrada", "code": "not_found"}, status=404)
+
+        name = appt.client.full_name
+        link = f"{settings.WEB_PUBLIC_URL}/agenda"
+        active = appt.status in (AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED)
+        if not active or appt.start_at <= timezone.now():
+            return Response(
+                {"detail": "Esta cita ya no se puede cambiar", "code": "closed"}, status=409
+            )
+
+        if action == "confirm":
+            if not appt.client_confirmed_at:
+                appt.client_confirmed_at = timezone.now()
+                Appointment.objects.filter(pk=appt.pk).update(
+                    client_confirmed_at=appt.client_confirmed_at
+                )
+                notify_staff(
+                    EventType.APPOINTMENT_CONFIRMED, f"{name} confirmo que va",
+                    f"Cita del {when_text(appt.start_at)}.", link, {"appointmentId": appt.id},
+                )
+            return Response({"clientConfirmedAt": appt.client_confirmed_at})
+
+        if not _client_can_change(tenant, appt):
+            return Response(
+                {
+                    "detail": f"Faltan menos de {tenant.cancel_hours} horas para tu cita. "
+                              "Escribele a tu manicuri para cambiarla.",
+                    "code": "too_late",
+                },
+                status=409,
+            )
+
+        if action == "cancel":
+            old = appt.start_at
+            # Sin pasar por save(): el aviso de "te cancelaron" es para cuando cancela el salon.
+            Appointment.objects.filter(pk=appt.pk).update(status=AppointmentStatus.CANCELLED)
+            WaitlistEntry.objects.exclude(client_id=appt.client_id).update(
+                offered_start_at=old, offered_at=timezone.now()
+            )
+            notify_staff(
+                EventType.APPOINTMENT_CANCELLED, f"{name} cancelo su cita",
+                f"Era el {when_text(old)}. La hora quedo libre.", link, {"appointmentId": appt.id},
+            )
+            log_action(tenant=tenant, action="CLIENT_CANCEL", entity="Appointment", entity_id=appt.id)
+            return Response({"status": AppointmentStatus.CANCELLED})
+
+        if action == "reschedule":
+            s = DecisionSerializer(data={"decision": "ACCEPT", "slot": request.data.get("slot")})
+            s.is_valid(raise_exception=True)
+            start = s.validated_data.get("slot")
+            if not start or start <= timezone.now():
+                return Response({"detail": "Elige el dia y la hora.", "code": "needs_slot"}, status=409)
+            end = start + (appt.end_at - appt.start_at)
+            old = appt.start_at
+            try:
+                with transaction.atomic():
+                    assert_slot_free(start, end, ignore_appointment_id=appt.id)
+                    Appointment.objects.filter(pk=appt.pk).update(
+                        start_at=start, end_at=end, client_confirmed_at=None
+                    )
+            except ValidationError:
+                return Response(
+                    {"detail": "Esa hora ya no esta libre. Elige otra.", "code": "slot_taken"},
+                    status=409,
+                )
+            WaitlistEntry.objects.exclude(client_id=appt.client_id).update(
+                offered_start_at=old, offered_at=timezone.now()
+            )
+            notify_staff(
+                EventType.APPOINTMENT_RESCHEDULED, f"{name} cambio su cita",
+                f"Del {when_text(old)} al {when_text(start)}.", link, {"appointmentId": appt.id},
+            )
+            log_action(tenant=tenant, action="CLIENT_RESCHEDULE", entity="Appointment", entity_id=appt.id)
+            return Response({"startAt": start, "endAt": end})
+
+        return Response({"detail": "Accion no valida"}, status=404)

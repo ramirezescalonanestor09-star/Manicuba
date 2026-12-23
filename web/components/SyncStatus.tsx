@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertTriangle, CloudOff, CloudUpload } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
 import { api, flushOutbox } from '@/lib/api';
 import {
@@ -27,17 +27,21 @@ function ago(t: number): string {
 
 /** Vuelve a cargar los datos de una pantalla cuando regresa la senal o se envian pendientes. */
 export function useReloadOnReconnect(reload: () => void) {
+  // Siempre la ultima version de `reload`: si no, recargaria la semana o las fechas que
+  // habia al abrir la pantalla y no las que ella tiene ahora.
+  const latest = useRef(reload);
+  latest.current = reload;
   useEffect(() => {
+    const onSynced = () => latest.current();
     const onNet = () => {
-      if (!netState().offline) reload();
+      if (!netState().offline) latest.current();
     };
     window.addEventListener(NET_EVENT, onNet);
-    window.addEventListener(SYNCED_EVENT, reload);
+    window.addEventListener(SYNCED_EVENT, onSynced);
     return () => {
       window.removeEventListener(NET_EVENT, onNet);
-      window.removeEventListener(SYNCED_EVENT, reload);
+      window.removeEventListener(SYNCED_EVENT, onSynced);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
 

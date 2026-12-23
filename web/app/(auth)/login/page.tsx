@@ -10,11 +10,14 @@ import { saveSession } from '@/lib/auth';
 import { salonEntryUrl } from '@/lib/hosts';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
+// La cuenta de demostracion solo viene escrita al desarrollar; en produccion, vacio.
+const DEMO = process.env.NODE_ENV !== 'production';
+
 function LoginInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const [email, setEmail] = useState('demo@manicuba.app');
-  const [password, setPassword] = useState('manicuba123');
+  const [email, setEmail] = useState(DEMO ? 'demo@manicuba.app' : '');
+  const [password, setPassword] = useState(DEMO ? 'manicuba123' : '');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const justReset = params.get('reset') === '1';

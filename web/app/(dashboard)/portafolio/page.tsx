@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Share2, Trash2 } from 'lucide-react';
 
+import { shrinkImage } from '@/lib/shrink-image';
 import { api } from '@/lib/api';
 import { siteUrl } from '@/lib/hosts';
 import { loadSession } from '@/lib/auth';
@@ -62,7 +63,7 @@ export default function PortafolioPage() {
     const file = fileRef.current?.files?.[0];
     if (!file) return;
     const fd = new FormData();
-    fd.append('image', file);
+    fd.append('image', await shrinkImage(file, 2000));
     if (caption) fd.append('caption', caption);
     setUploading(true);
     try {

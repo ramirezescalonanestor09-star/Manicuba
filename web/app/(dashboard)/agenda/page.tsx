@@ -17,6 +17,7 @@ interface Appt {
   currency: string | null;
   client: { id: string; fullName: string; phoneE164: string };
   service?: { name: string } | null;
+  clientConfirmedAt?: string | null;
 }
 
 const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
@@ -48,8 +49,12 @@ export default function AgendaPage() {
     api<Appt[]>(`/appointments?from=${from.toISOString()}&to=${to.toISOString()}`)
       .then((list) => {
         setItems(list);
-        // Deja guardado el detalle de cada cita: asi se puede abrir y cobrar sin senal.
-        list.forEach((a) => api(`/appointments/${a.id}`).catch(() => undefined));
+        // Deja guardado el detalle de las citas de hoy y manana (las que puede tener que
+        // abrir o cobrar sin senal), no el de toda la semana en cada carga.
+        const soon = Date.now() + 36 * 3600_000;
+        list
+          .filter((a) => new Date(a.endAt).getTime() > Date.now() - 12 * 3600_000 && new Date(a.startAt).getTime() < soon)
+          .forEach((a) => api(`/appointments/${a.id}`).catch(() => undefined));
       })
       .catch(() => {});
   }
@@ -100,6 +105,9 @@ export default function AgendaPage() {
           >
             Hoy
           </button>
+          <Link href="/agenda/horario" className="btn-ghost whitespace-nowrap px-3 text-sm">
+            Mi horario
+          </Link>
           <Link href="/agenda/nueva" className="btn-primary whitespace-nowrap px-3 text-sm">
             <Plus size={16} /> Nueva cita
           </Link>
@@ -170,7 +178,12 @@ export default function AgendaPage() {
               {fmtDateTime(a.startAt)} – {fmtTime(a.endAt)}
             </p>
             <p className="mt-1 flex items-center justify-between text-sm">
-              <span className="truncate text-fg-muted">{a.service?.name ?? 'Servicio a medida'}</span>
+              <span className="truncate text-fg-muted">
+                {a.service?.name ?? 'Servicio a medida'}
+                {a.clientConfirmedAt && a.status !== 'COMPLETED' && (
+                  <span className="ml-2 font-medium text-emerald-600 dark:text-emerald-400">· confirmo que va</span>
+                )}
+              </span>
               {a.priceFinal != null && (
                 <span className="shrink-0 font-semibold text-primary">
                   {a.priceFinal} {a.currency}

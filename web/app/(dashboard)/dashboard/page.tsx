@@ -132,8 +132,7 @@ export default function DashboardHome() {
 
   useEffect(() => {
     (async () => {
-      const [reqs, all, clients, upcoming] = await Promise.all([
-        api<Request[]>('/requests?status=NEW'),
+      const [all, clients, upcoming] = await Promise.all([
         api<Request[]>('/requests'),
         api<unknown[]>('/clients'),
         api<Appt[]>(
@@ -145,7 +144,7 @@ export default function DashboardHome() {
       setRequests(all.slice(0, 5));
       setAppts(upcoming.slice(0, 5));
       setStats({
-        pendingRequests: reqs.length,
+        pendingRequests: all.filter((r) => r.status === 'NEW').length,
         upcomingAppointments: upcoming.length,
         totalClients: clients.length,
       });

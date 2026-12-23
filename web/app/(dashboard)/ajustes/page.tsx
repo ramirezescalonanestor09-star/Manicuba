@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { BRAND_THEMES, hex } from '@/lib/brand';
 import { api } from '@/lib/api';
@@ -21,6 +22,9 @@ interface Tenant {
   loyaltyDiscount: number;
   ratesCupPerUsd: number | null;
   ratesMlcPerUsd: number | null;
+  autoQuote: boolean;
+  cancelHours: number;
+  faqs: Array<{ q: string; a: string }>;
   subscription: {
     status: 'trial' | 'active' | 'expired';
     paidUntil: string | null;
@@ -36,6 +40,7 @@ interface Tenant {
 export default function AjustesPage() {
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [saving, setSaving] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     api<Tenant>('/tenant').then(setTenant).catch(() => {});
@@ -50,6 +55,7 @@ export default function AjustesPage() {
   async function save() {
     if (!tenant) return;
     setSaving(true);
+    try {
     const updated = await api<Tenant>('/tenant', {
       method: 'PATCH',
       json: {
@@ -65,10 +71,18 @@ export default function AjustesPage() {
         loyaltyDiscount: tenant.loyaltyDiscount,
         ratesCupPerUsd: tenant.ratesCupPerUsd ?? undefined,
         ratesMlcPerUsd: tenant.ratesMlcPerUsd ?? undefined,
+        autoQuote: tenant.autoQuote,
+        cancelHours: tenant.cancelHours,
+        faqs: (tenant.faqs ?? []).filter((f) => f.q.trim() && f.a.trim()),
       },
     });
     setTenant(updated);
-    setSaving(false);
+    toast.success('Ajustes guardados');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -229,9 +243,102 @@ export default function AjustesPage() {
         </div>
       </div>
 
+      <section className="card space-y-4">
+        <h2 className="text-lg font-semibold">Menos trabajo a mano</h2>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-5 w-5 shrink-0 accent-[rgb(var(--primary))]"
+            checked={tenant.autoQuote}
+            onChange={(e) => update('autoQuote', e.target.checked)}
+          />
+          <span>
+            <span className="font-medium">Cotizar sola los servicios de precio fijo</span>
+            <span className="block text-sm text-fg-soft">
+              Si la clienta pide un servicio que tiene precio en {tenant.defaultCurrency} y no manda
+              fotos, recibe el precio al momento y puede reservar su hora. Lo que lleva fotos o
+              diseno a medida te sigue llegando para que lo valores tu.
+            </span>
+          </span>
+        </label>
+        <div>
+          <label className="label" htmlFor="cancelHours">
+            Aviso minimo para que la clienta cancele o cambie su cita (horas)
+          </label>
+          <input
+            id="cancelHours"
+            className="input max-w-[140px]"
+            type="number"
+            min={0}
+            max={168}
+            value={tenant.cancelHours}
+            onChange={(e) => update('cancelHours', Number(e.target.value))}
+          />
+          <p className="mt-1 text-xs text-fg-muted">
+            Con menos aviso que ese, tiene que escribirte. Pon 0 para permitirlo siempre.
+          </p>
+        </div>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="text-lg font-semibold">Preguntas frecuentes</h2>
+        <p className="text-sm text-fg-soft">
+          Lo que siempre te preguntan (direccion, formas de pago, cuanto dura...). Tus clientas lo
+          ven en tu app y no tienes que responderlo cada vez.
+        </p>
+        {(tenant.faqs ?? []).map((f, i) => (
+          <div key={i} className="grid gap-2 rounded-2xl border border-border p-3">
+            <input
+              className="input"
+              placeholder="Pregunta. Ej: ¿Donde estas?"
+              aria-label={`Pregunta ${i + 1}`}
+              maxLength={120}
+              value={f.q}
+              onChange={(e) =>
+                update('faqs', tenant.faqs.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))
+              }
+            />
+            <textarea
+              className="input min-h-[64px]"
+              placeholder="Respuesta"
+              aria-label={`Respuesta ${i + 1}`}
+              maxLength={400}
+              value={f.a}
+              onChange={(e) =>
+                update('faqs', tenant.faqs.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))
+              }
+            />
+            <button
+              type="button"
+              className="justify-self-start text-sm text-red-600"
+              onClick={() => update('faqs', tenant.faqs.filter((_, j) => j !== i))}
+            >
+              Quitar
+            </button>
+          </div>
+        ))}
+        {(tenant.faqs ?? []).length < 12 && (
+          <button
+            type="button"
+            className="btn-ghost text-sm"
+            onClick={() => update('faqs', [...(tenant.faqs ?? []), { q: '', a: '' }])}
+          >
+            + Agregar pregunta
+          </button>
+        )}
+      </section>
+
       <button className="btn-primary" onClick={save} disabled={saving}>
         {saving ? 'Guardando...' : 'Guardar'}
       </button>
+
+      <section className="card flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">Cartel con codigo QR</h2>
+          <p className="text-sm text-fg-soft">Para imprimir y pegar en tu salon o compartir como imagen.</p>
+        </div>
+        <Link href="/cartel" className="btn-ghost shrink-0">Ver cartel</Link>
+      </section>
 
       <SubscriptionCard sub={tenant.subscription} salon={tenant.businessName} />
       <CareTipsSection />

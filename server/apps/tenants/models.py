@@ -63,6 +63,12 @@ class Tenant(TenantMixin):
     referral_points = models.PositiveSmallIntegerField(default=2)
     rates_cup_per_usd = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     rates_mlc_per_usd = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # Preguntas frecuentes que la clienta ve en la app del salon: [{"q": ..., "a": ...}].
+    faqs = models.JSONField(default=list, blank=True)
+    # Cotizar sola las solicitudes de un servicio con precio fijo y sin fotos.
+    auto_quote = models.BooleanField(default=False)
+    # Horas minimas de aviso para que la clienta cancele o cambie su cita por su cuenta.
+    cancel_hours = models.PositiveSmallIntegerField(default=12)
     available_now_until = models.DateTimeField(null=True, blank=True)
     available_now_note = models.CharField(max_length=160, blank=True)
     # Suscripcion: el acceso esta pagado (o en prueba) hasta `paid_until`. Los pagos se

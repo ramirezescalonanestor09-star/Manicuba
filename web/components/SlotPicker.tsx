@@ -71,8 +71,8 @@ export function SlotPicker({
     (on ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-fg-soft');
 
   return (
-    <div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="radiogroup" aria-label="Dia">
+    <div className="min-w-0 max-w-full">
+      <div className="flex gap-2 overflow-x-auto pb-2" role="radiogroup" aria-label="Dia">
         {options.map((d) => {
           const key = dayKey(d);
           return (

@@ -45,6 +45,8 @@ function getRefreshToken(): string | null {
   return window.localStorage.getItem(REFRESH);
 }
 
+/** El ultimo intento de renovar la sesion fue rechazado por el servidor (no un fallo de red). */
+let refreshRejected = false;
 let refreshing: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
@@ -59,6 +61,8 @@ async function refreshAccessToken(): Promise<string | null> {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh: token }),
       });
+      // Solo un rechazo explicito significa sesion vencida; un 5xx o un corte de red, no.
+      refreshRejected = res.status === 400 || res.status === 401;
       if (!res.ok) return null;
       const data = (await res.json()) as { access: string; refresh?: string };
       window.localStorage.setItem(ACCESS, data.access);
@@ -150,6 +154,7 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
   if (res.status === 401 && opts.auth !== false && !opts._retry) {
     const fresh = await refreshAccessToken();
     if (fresh) return rawFetch<T>(path, { ...opts, _retry: true });
+    if (!refreshRejected) throw new ApiError(0, 'Sin conexion. Intentalo de nuevo en un momento.');
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(ACCESS);
       window.localStorage.removeItem(REFRESH);
@@ -242,7 +247,7 @@ export function flushOutbox(): Promise<number> {
         } catch (err) {
           const status = err instanceof ApiError ? err.status : 0;
           // Sin red, sesion vencida o servidor caido: se reintenta mas tarde.
-          if (status === 0 || status === 401 || status >= 500) break;
+          if (status === 0 || status === 401 || status === 408 || status === 429 || status >= 500) break;
           // El servidor lo rechazo (p. ej. la cita ya tenia pago): que lo revise ella.
           outboxUpdate(item.key, {
             status: 'failed',

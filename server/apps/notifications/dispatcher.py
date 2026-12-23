@@ -12,11 +12,12 @@ enlace publico de la solicitud). Las de `User` soportan todos los canales.
 from __future__ import annotations
 
 import logging
+from functools import partial
 from typing import Any
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
-from django.db import connection
+from django.db import connection, transaction
 
 from apps.clients.models import Client
 from apps.users.models import User
@@ -45,6 +46,16 @@ def _resolve_channels(user: User | None, event_type: str) -> list[str]:
     if not pref.enabled:
         return []
     return list(pref.channels) or DEFAULT_CHANNELS.get(event_type, [Channel.INAPP])
+
+
+def _enqueue(delivery_id: int, schema: str) -> None:
+    from .tasks import dispatch_delivery
+
+    try:
+        dispatch_delivery.delay(delivery_id, schema)
+    except Exception as exc:
+        # Broker caido: la entrega queda PENDING y no rompe la peticion.
+        logger.warning("no se pudo encolar la entrega %s: %s", delivery_id, exc)
 
 
 def _push_event_realtime(event: NotificationEvent) -> None:
@@ -116,7 +127,6 @@ def notify(
             channels = [Channel.EMAIL] if recipient_client.email else [Channel.INAPP]
 
     # Crear deliveries + dispatch async por canal.
-    from .tasks import dispatch_delivery
 
     for ch in channels:
         to = ""
@@ -145,11 +155,9 @@ def notify(
             delivery.sent_at = timezone.now()
             delivery.save(update_fields=["status", "sent_at"])
         else:
-            try:
-                dispatch_delivery.delay(delivery.id, connection.schema_name)
-            except Exception as exc:
-                # Broker caido: la entrega queda PENDING y no rompe la peticion.
-                logger.warning("no se pudo encolar la entrega %s: %s", delivery.id, exc)
+            # Tras el commit: dentro de una transaccion abierta el worker no encontraria
+            # la fila y el aviso se perderia.
+            transaction.on_commit(partial(_enqueue, delivery.id, connection.schema_name))
 
     _push_event_realtime(event)
     return event

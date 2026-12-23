@@ -12,7 +12,12 @@ from apps.tenants.models import Currency, Domain, Tenant
 
 from .models import User
 
-SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{2,39}$")
+# Sin guion bajo: el slug es tambien el subdominio y los navegadores no lo aceptan ahi.
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$")
+RESERVED_SLUGS = {
+    "www", "api", "app", "admin", "mail", "static", "media", "files", "public", "manicuba",
+    "soporte", "ayuda", "login", "registro",
+}
 
 
 class SessionSerializer(serializers.Serializer):
@@ -73,10 +78,10 @@ class RegisterSerializer(serializers.Serializer):
     def validate_slug(self, value: str) -> str:
         value = value.lower()
         if not SLUG_RE.match(value):
-            raise serializers.ValidationError("Solo letras minusculas, numeros, '-' y '_'")
+            raise serializers.ValidationError("De 3 a 40 letras minusculas, numeros o guiones")
         if Tenant.objects.filter(slug=value).exists():
             raise serializers.ValidationError("Ese enlace ya esta tomado")
-        if value == "public":
+        if value == "public" or value in RESERVED_SLUGS or value.startswith("pg-"):
             raise serializers.ValidationError("Slug reservado")
         return value
 

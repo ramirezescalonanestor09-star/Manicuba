@@ -1,5 +1,6 @@
 'use client';
 
+import { unsubscribePush } from '@/lib/notifications';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -90,8 +91,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     ) {
       return;
     }
-    clearSession();
-    router.replace('/login');
+    // Mejor esfuerzo: sin senal no debe impedir salir.
+    unsubscribePush().catch(() => {}).finally(() => {
+      clearSession();
+      router.replace('/login');
+    });
   }
 
   function isActive(href: string) {

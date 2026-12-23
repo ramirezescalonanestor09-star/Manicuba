@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -31,7 +32,8 @@ class ThreadViewSet(viewsets.ReadOnlyModelViewSet):
         thread.save(update_fields=["last_message_at"])
         return Response(MessageSerializer(msg).data, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=["post"], url_path="messages/attachments", parser_classes=[])
+    @action(detail=True, methods=["post"], url_path="messages/attachments",
+            parser_classes=[MultiPartParser, FormParser])
     def post_with_attachments(self, request, pk=None):
         thread = self.get_object()
         body = request.data.get("body", "")

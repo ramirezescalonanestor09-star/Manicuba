@@ -32,14 +32,22 @@ class DetailedHealthView(APIView):
     Devuelve carga de DB, Redis, Celery y procesos. Pensado para scrape de un
     dashboard interno o `curl http://.../api/health/detailed`.
 
-    No usa auth en dev (acceso solo desde loopback en prod recomendado via nginx
-    `allow 127.0.0.1; deny all;`).
+    Abierto en desarrollo. En produccion responde 404 salvo que la peticion traiga la
+    cabecera `X-Health-Token` con el valor de `HEALTH_TOKEN`: cada llamada consulta a
+    Celery y expone datos internos, no puede quedar publica.
     """
 
     permission_classes = [AllowAny]
     throttle_classes = []
 
     def get(self, request):
+        from django.conf import settings
+        from django.utils.crypto import constant_time_compare
+
+        token = getattr(settings, "HEALTH_TOKEN", "")
+        given = request.headers.get("X-Health-Token", "")
+        if not settings.DEBUG and not (token and constant_time_compare(given, token)):
+            return Response({"detail": "No encontrado"}, status=404)
         return Response(
             {
                 "db": _db_metrics(),

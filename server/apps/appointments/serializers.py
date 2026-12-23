@@ -25,6 +25,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
     paymentMethod = serializers.CharField(source="payment_method", read_only=True)
     paidAt = serializers.DateTimeField(source="paid_at", read_only=True)
 
+    clientConfirmedAt = serializers.DateTimeField(source="client_confirmed_at", read_only=True)
     resultPhoto = serializers.SerializerMethodField(read_only=True)
     client = serializers.SerializerMethodField(read_only=True)
     service = serializers.SerializerMethodField(read_only=True)
@@ -36,7 +37,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "startAt", "endAt", "status",
             "priceFinal", "currency",
             "amountPaid", "tipAmount", "paymentMethod", "paidAt",
-            "notes", "resultPhoto",
+            "notes", "resultPhoto", "clientConfirmedAt",
             "client", "service",
         )
         read_only_fields = ("status",)

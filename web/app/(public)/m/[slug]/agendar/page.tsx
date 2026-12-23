@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { takePendingIdea } from '@/lib/nail-ideas';
+import { shrinkImages } from '@/lib/shrink-image';
 import { SlotPicker } from '@/components/SlotPicker';
 import Link from 'next/link';
 import {
@@ -154,7 +155,7 @@ export default function AgendarPage() {
       };
       const fd = new FormData();
       fd.append('payload', JSON.stringify(payload));
-      files.forEach((f) => fd.append('images', f));
+      (await shrinkImages(files)).forEach((f) => fd.append('images', f));
 
       const res = await fetch(`${apiFor(params.slug)}/api/public/tenants/${params.slug}/requests/`, {
         method: 'POST',
@@ -258,6 +259,9 @@ export default function AgendarPage() {
                 <input
                   className="input"
                   required
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   placeholder="+53 5555 1234"
                   value={form.phone}
                   onChange={(e) => update('phone', e.target.value)}

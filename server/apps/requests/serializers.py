@@ -78,7 +78,14 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
         return {"id": a.id, "startAt": a.start_at.isoformat(), "status": a.status} if a else None
 
     def get_service(self, obj):
-        return {"id": obj.service.id, "name": obj.service.name} if obj.service_id else None
+        if not obj.service_id:
+            return None
+        s = obj.service
+        num = lambda v: float(v) if v is not None else None  # noqa: E731
+        return {
+            "id": s.id, "name": s.name, "durationMin": s.duration_min,
+            "priceCUP": num(s.price_cup), "priceMLC": num(s.price_mlc), "priceUSD": num(s.price_usd),
+        }
 
 
 class PublicRequestCreateSerializer(serializers.Serializer):
@@ -138,6 +145,8 @@ class PublicTenantSerializer(serializers.Serializer):
     services = serializers.SerializerMethodField()
     galleryItems = serializers.SerializerMethodField()
     careTips = serializers.SerializerMethodField()
+    faqs = serializers.JSONField()
+    cancelHours = serializers.IntegerField(source="cancel_hours")
 
     def get_careTips(self, tenant):
         from apps.engagement.models import CareTip

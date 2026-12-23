@@ -2,15 +2,21 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from .models import REFERRAL_BONUS_DAYS, BrandTheme, Tenant
+from .models import REFERRAL_BONUS_DAYS, BrandTheme, Currency, Tenant
 
 
 class TenantSerializer(serializers.ModelSerializer):
     businessName = serializers.CharField(source="business_name", required=False)
     ownerName = serializers.CharField(source="owner_name", required=False)
-    defaultCurrency = serializers.CharField(source="default_currency", required=False)
-    loyaltyEvery = serializers.IntegerField(source="loyalty_every", required=False)
-    loyaltyDiscount = serializers.IntegerField(source="loyalty_discount", required=False)
+    defaultCurrency = serializers.ChoiceField(
+        source="default_currency", choices=Currency.choices, required=False
+    )
+    loyaltyEvery = serializers.IntegerField(
+        source="loyalty_every", required=False, min_value=1, max_value=100
+    )
+    loyaltyDiscount = serializers.IntegerField(
+        source="loyalty_discount", required=False, min_value=0, max_value=100
+    )
     ratesCupPerUsd = serializers.DecimalField(
         source="rates_cup_per_usd", max_digits=10, decimal_places=2, required=False, allow_null=True
     )
@@ -30,6 +36,21 @@ class TenantSerializer(serializers.ModelSerializer):
     brandTheme = serializers.ChoiceField(
         source="brand_theme", choices=BrandTheme.choices, required=False
     )
+
+    autoQuote = serializers.BooleanField(source="auto_quote", required=False)
+    cancelHours = serializers.IntegerField(
+        source="cancel_hours", required=False, min_value=0, max_value=168
+    )
+    faqs = serializers.ListField(child=serializers.DictField(), required=False, max_length=12)
+
+    def validate_faqs(self, value):
+        clean = []
+        for item in value:
+            q = str(item.get("q", "")).strip()[:120]
+            a = str(item.get("a", "")).strip()[:400]
+            if q and a:
+                clean.append({"q": q, "a": a})
+        return clean
 
     subscription = serializers.SerializerMethodField()
 
@@ -56,6 +77,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "defaultCurrency", "timezone", "loyaltyEvery", "loyaltyDiscount",
             "ratesCupPerUsd", "ratesMlcPerUsd", "availableNowUntil", "availableNowNote",
             "brandTheme", "retouchDays", "birthdayDiscount", "referralPoints", "subscription",
+            "autoQuote", "cancelHours", "faqs",
         )
         read_only_fields = ("id", "slug", "email")
 

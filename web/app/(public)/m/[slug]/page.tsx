@@ -139,6 +139,23 @@ export default async function PublicTenantPage({
           </section>
         )}
 
+        {(tenant.faqs?.length ?? 0) > 0 && (
+          <section className="mt-14">
+            <h2 className="font-display text-2xl font-bold tracking-tight">Preguntas frecuentes</h2>
+            <div className="mt-4 grid gap-2">
+              {tenant.faqs!.map((f, i) => (
+                <details key={i} className="card group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
+                    {f.q}
+                    <span className="text-primary transition group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-2 whitespace-pre-line text-sm text-fg-soft">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className="mt-14">
           <Link
             className="btn-primary w-full justify-center"

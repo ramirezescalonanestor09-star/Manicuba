@@ -170,3 +170,20 @@
 .animate-fade-up {
   animation: fade-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Impresion (cartel con QR): solo el contenido, sin barras ni botones. */
+@media print {
+  header,
+  nav,
+  aside,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .poster {
+    border: none !important;
+    max-width: none !important;
+  }
+}

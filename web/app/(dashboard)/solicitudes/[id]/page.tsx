@@ -16,7 +16,7 @@ import { siteUrl } from '@/lib/hosts';
 import { loadSession } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { Skeleton } from '@/components/UI';
-import { fmtDate, fmtDateTime, statusLabel } from '@/lib/format';
+import { fmtDate, fmtDateTime, havanaDay, statusLabel } from '@/lib/format';
 import { SlotPicker } from '@/components/SlotPicker';
 
 interface RequestFull {
@@ -40,7 +40,13 @@ interface RequestFull {
     acceptedAt: string | null;
     rejectedAt: string | null;
   } | null;
-  service?: { id: number; name: string } | null;
+  service?: {
+    id: number;
+    name: string;
+    priceCUP?: number | null;
+    priceMLC?: number | null;
+    priceUSD?: number | null;
+  } | null;
   appointment?: { id: number; startAt: string; status: string } | null;
 }
 
@@ -57,6 +63,7 @@ export default function RequestDetail() {
     [],
   );
 
+  const [suggested, setSuggested] = useState<string | null>(null);
   const [slot, setSlot] = useState<{ iso: string; minutes: number } | null>(null);
   const [scheduling, setScheduling] = useState(false);
   const session = typeof window !== 'undefined' ? loadSession() : null;
@@ -97,8 +104,20 @@ export default function RequestDetail() {
         setCurrency(d.quote.currency);
         setMessage(d.quote.message ?? '');
         setValidUntil(d.quote.validUntil ? d.quote.validUntil.slice(0, 10) : '');
-      } else if (d.preferredCurrency) {
-        setCurrency(d.preferredCurrency);
+      } else {
+        // Sin cotizar aun: se propone el precio del servicio, en la moneda que la clienta
+        // prefiere si el servicio lo tiene en ella.
+        const prices = { CUP: d.service?.priceCUP, MLC: d.service?.priceMLC, USD: d.service?.priceUSD };
+        const cur = (['CUP', 'MLC', 'USD'] as const).find(
+          (c) => prices[c] != null && (!d.preferredCurrency || c === d.preferredCurrency),
+        ) ?? (['CUP', 'MLC', 'USD'] as const).find((c) => prices[c] != null);
+        if (cur) {
+          setCurrency(cur);
+          setAmount((a) => a || String(prices[cur]));
+          setSuggested(`Precio de ${d.service!.name}: ${prices[cur]} ${cur}. Cambialo si lleva algo extra.`);
+        } else if (d.preferredCurrency) {
+          setCurrency(d.preferredCurrency);
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error');
@@ -121,7 +140,8 @@ export default function RequestDetail() {
           amount: Number(amount),
           currency,
           message: message || undefined,
-          validUntil: validUntil ? new Date(validUntil).toISOString() : undefined,
+          // Vale hasta el final de ese dia en Cuba (no hasta la tarde anterior).
+          validUntil: validUntil ? havanaDay(validUntil, true) : undefined,
         },
       });
       await refresh();
@@ -263,6 +283,7 @@ export default function RequestDetail() {
           {data.quote ? 'Editar cotizacion' : 'Cotizar'}
         </h2>
         <form onSubmit={submitQuote} className="mt-3 space-y-3">
+          {suggested && !data.quote && <p className="text-sm text-fg-soft">{suggested}</p>}
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="label">Monto</label>

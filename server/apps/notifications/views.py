@@ -35,7 +35,11 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
         qs = NotificationEvent.objects.filter(recipient_user=self.request.user)
         if self.request.query_params.get("unread") == "1":
             qs = qs.filter(read_at__isnull=True)
-        return qs[:200]
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        rows = self.get_queryset()[:200]
+        return Response(self.get_serializer(rows, many=True).data)
 
     @action(detail=False, methods=["get"], url_path="unread-count")
     def unread_count(self, request):

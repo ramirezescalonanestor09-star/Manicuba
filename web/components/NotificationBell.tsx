@@ -73,7 +73,9 @@ export function NotificationBell() {
 
   useEffect(() => {
     refresh();
-    const poll = setInterval(refresh, POLL_MS);
+    const poll = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, POLL_MS);
     const closeStream = openNotificationsStream((n) => {
       setItems((curr) => (curr.find((x) => x.id === n.id) ? curr : [n, ...curr]));
       setCount((c) => c + 1);

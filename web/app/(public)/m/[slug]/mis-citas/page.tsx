@@ -16,6 +16,7 @@ import {
 } from '@/lib/me';
 import { SalonGallery, type GalleryPhoto } from '@/components/SalonGallery';
 import { useToast } from '@/components/Toast';
+import { SlotPicker } from '@/components/SlotPicker';
 import { Skeleton } from '@/components/UI';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
@@ -51,6 +52,9 @@ interface Me {
     amountPaid: number | null;
     requestToken: string | null;
     photo: string | null;
+    serviceId?: number | null;
+    clientConfirmedAt?: string | null;
+    canChange?: boolean;
   }>;
   requests: Array<{
     publicToken: string;
@@ -91,6 +95,30 @@ export default function MisCitasPage() {
     clientKey: getClientKey() || undefined,
     requestTokens: getRequestTokens(),
   });
+
+  const [moving, setMoving] = useState<{ id: number; slot: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  /** Confirmar, cancelar o cambiar de hora una cita propia. */
+  async function apptAction(id: number, action: 'confirm' | 'cancel' | 'reschedule', slot?: string) {
+    if (action === 'cancel' && !window.confirm('¿Cancelar esta cita? La hora quedara libre para otra clienta.')) return;
+    setBusy(true);
+    try {
+      await publicApi(`/public/me/appointments/${id}/${action}`, {
+        method: 'POST',
+        json: { ...identity(), slot },
+      });
+      toast.success(
+        action === 'confirm' ? 'Listo, tu manicuri sabe que vas' : action === 'cancel' ? 'Cita cancelada' : 'Cita cambiada',
+      );
+      setMoving(null);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo. Intentalo de nuevo.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function load() {
     setError(null);
@@ -315,7 +343,7 @@ export default function MisCitasPage() {
             <h2 className="font-display text-lg font-semibold">Proximas citas</h2>
             <div className="mt-2 grid gap-2">
               {upcoming.map((a) => (
-                <article key={a.id} className="card">
+                <article key={a.id} className="card min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-semibold">{fmtDateTime(a.startAt)}</p>
                     <span className={(APPT_CHIP[a.status] ?? 'chip') + ' shrink-0'}>
@@ -332,6 +360,56 @@ export default function MisCitasPage() {
                       </span>
                     )}
                   </p>
+                  {a.clientConfirmedAt && (
+                    <p className="mt-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      Ya avisaste que vas
+                    </p>
+                  )}
+                  {moving?.id === a.id ? (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <p className="mb-2 text-sm font-semibold">Elige la nueva hora</p>
+                      <SlotPicker
+                        slug={params.slug}
+                        serviceId={a.serviceId}
+                        value={moving.slot}
+                        onChange={(iso) => setMoving({ id: a.id, slot: iso })}
+                      />
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          className="btn-primary flex-1"
+                          disabled={busy || !moving.slot}
+                          onClick={() => apptAction(a.id, 'reschedule', moving.slot)}
+                        >
+                          Cambiar a esa hora
+                        </button>
+                        <button className="btn-ghost" disabled={busy} onClick={() => setMoving(null)}>
+                          Dejarla igual
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {!a.clientConfirmedAt && (
+                        <button className="btn-primary px-3 py-2 text-sm" disabled={busy} onClick={() => apptAction(a.id, 'confirm')}>
+                          Confirmo que voy
+                        </button>
+                      )}
+                      {a.canChange ? (
+                        <>
+                          <button className="btn-ghost px-3 py-2 text-sm" disabled={busy} onClick={() => setMoving({ id: a.id, slot: '' })}>
+                            Cambiar hora
+                          </button>
+                          <button className="btn-ghost px-3 py-2 text-sm text-red-600" disabled={busy} onClick={() => apptAction(a.id, 'cancel')}>
+                            Cancelar
+                          </button>
+                        </>
+                      ) : (
+                        <p className="w-full text-xs text-fg-muted">
+                          Para cambiarla o cancelarla ya tienes que escribirle a tu manicuri.
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </article>
               ))}
             </div>

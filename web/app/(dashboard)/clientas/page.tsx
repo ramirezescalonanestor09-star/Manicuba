@@ -7,6 +7,7 @@ import { CardSkeleton, EmptyState } from '@/components/UI';
 import { useToast } from '@/components/Toast';
 import { whatsappLink } from '@/lib/share-links';
 import { loadSession } from '@/lib/auth';
+import { fmtTime } from '@/lib/format';
 import { siteUrl } from '@/lib/hosts';
 
 interface Client {
@@ -25,12 +26,15 @@ interface ReminderClient {
   requestId?: number;
   publicToken?: string;
   daysWaiting?: number;
+  appointmentId?: number;
+  startAt?: string;
 }
 interface Reminders {
   retouch: ReminderClient[];
   birthdays: ReminderClient[];
   quotesWaiting?: ReminderClient[];
   toSchedule?: ReminderClient[];
+  unconfirmedTomorrow?: ReminderClient[];
   retouchDays: number;
   birthdayDiscount: number;
 }
@@ -118,7 +122,7 @@ export default function ClientasPage() {
         </form>
       )}
 
-      {reminders && reminders.retouch.length + reminders.birthdays.length + (reminders.quotesWaiting?.length ?? 0) + (reminders.toSchedule?.length ?? 0) > 0 && (
+      {reminders && reminders.retouch.length + reminders.birthdays.length + (reminders.quotesWaiting?.length ?? 0) + (reminders.toSchedule?.length ?? 0) + (reminders.unconfirmedTomorrow?.length ?? 0) > 0 && (
         <section className="card space-y-3">
           <h2 className="font-semibold">Para escribirles hoy</h2>
           {(reminders.toSchedule ?? []).map((c) => (
@@ -129,6 +133,24 @@ export default function ClientasPage() {
               <Link className="btn-ghost shrink-0 text-xs" href={`/solicitudes/${c.requestId}`}>
                 Agendar
               </Link>
+            </div>
+          ))}
+          {(reminders.unconfirmedTomorrow ?? []).map((c) => (
+            <div key={`u${c.appointmentId}`} className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-sm">
+                <strong>{c.fullName}</strong> · manana {fmtTime(c.startAt!)}, sin confirmar
+              </p>
+              <a
+                className="btn-ghost shrink-0 text-xs"
+                target="_blank"
+                rel="noreferrer"
+                href={whatsappLink(
+                  c.phoneE164,
+                  `Hola ${c.fullName.split(' ')[0]}! Te espero manana a las ${fmtTime(c.startAt!)} en ${salon}. ¿Me confirmas que vienes?`,
+                )}
+              >
+                Preguntar
+              </a>
             </div>
           ))}
           {(reminders.quotesWaiting ?? []).map((c) => (

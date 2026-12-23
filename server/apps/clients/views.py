@@ -130,11 +130,29 @@ class ClientViewSet(viewsets.ModelViewSet):
             elif hasattr(r, "quote") and (now - r.quote.sent_at).days >= 1:
                 # Cotizada hace mas de un dia y sin respuesta: conviene un recordatorio.
                 waiting.append({**row, "daysWaiting": (now - r.quote.sent_at).days})
+        # Citas de manana que la clienta aun no confirmo.
+        from datetime import timedelta
+
+        from apps.appointments.models import Appointment
+
+        tomorrow = today + timedelta(days=1)
+        unconfirmed = [
+            {
+                "id": a.client_id, "fullName": a.client.full_name,
+                "phoneE164": a.client.phone_e164, "appointmentId": a.id, "startAt": a.start_at,
+            }
+            for a in Appointment.objects.select_related("client").filter(
+                status__in=["PENDING", "CONFIRMED"], client_confirmed_at__isnull=True,
+                start_at__gt=now,
+            ).order_by("start_at")
+            if timezone.localtime(a.start_at).date() == tomorrow
+        ]
         return Response({
             "retouch": retouch,
             "birthdays": birthdays,
             "quotesWaiting": waiting,
             "toSchedule": to_schedule,
+            "unconfirmedTomorrow": unconfirmed,
             "retouchDays": tenant.retouch_days,
             "birthdayDiscount": tenant.birthday_discount,
         })

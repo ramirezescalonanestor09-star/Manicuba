@@ -109,7 +109,7 @@ def on_quote_changed(sender, instance: Quote, created: bool, **kwargs):
 @receiver(post_save, sender=Appointment)
 def on_appointment_changed(sender, instance: Appointment, created: bool, **kwargs):
     client = instance.client
-    when = instance.start_at.strftime("%A %d/%m/%Y a las %H:%M")
+    when = when_text(instance.start_at)
     link_client = (
         f"{_web_url()}/r/{instance.request.public_token}" if instance.request_id else _web_url()
     )
@@ -133,6 +133,30 @@ def on_appointment_changed(sender, instance: Appointment, created: bool, **kwarg
             body=f"Tu cita del {when} fue cancelada.",
             link=link_client,
             data={"appointmentId": instance.id},
+        )
+
+
+_DAYS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+
+
+def when_text(dt) -> str:
+    """Fecha de una cita en hora del salon y en espanol: 'jueves 24/12 a las 2:30 p.m.'"""
+    from django.utils import timezone
+
+    local = timezone.localtime(dt)
+    hour = local.hour % 12 or 12
+    return (
+        f"{_DAYS[local.weekday()]} {local.day}/{local.month} a las "
+        f"{hour}:{local.minute:02d} {'a.m.' if local.hour < 12 else 'p.m.'}"
+    )
+
+
+def notify_staff(event_type, title: str, body: str, link: str, data: dict | None = None) -> None:
+    """Aviso a todas las usuarias del salon actual."""
+    for user in User.objects.filter(tenant_id=_tenant_id_from_schema()):
+        notify(
+            event_type=event_type, recipient_user=user,
+            title=title, body=body, link=link, data=data or {},
         )
 
 

@@ -49,7 +49,9 @@ def send_appointment_reminder(appointment_id: int, schema_name: str) -> None:
         if not appt or appt.status in ("CANCELLED", "COMPLETED"):
             return
 
-        when = appt.start_at.strftime("%A %d/%m/%Y a las %H:%M")
+        from .signals import when_text
+
+        when = "el " + when_text(appt.start_at)
         service = f" ({appt.service.name})" if appt.service_id else ""
 
         # Clienta

@@ -11,6 +11,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -47,8 +48,56 @@ def _starter_schedule(tenant) -> None:
             )
 
 
+STARTER_SERVICES = [
+    ("Manicure clasico", "Limado, cuticula y esmalte tradicional.", 45),
+    ("Esmaltado en gel", "Esmalte semipermanente que dura hasta tres semanas.", 60),
+    ("Unas acrilicas", "Extension en acrilico con la forma y el largo que elijas.", 120),
+    ("Retoque o relleno", "Mantenimiento de unas ya puestas.", 75),
+    ("Pedicure", "Cuidado completo de pies con esmaltado.", 60),
+]
+STARTER_TEMPLATES = [
+    ("Precio final", "Este es el precio final por lo que me pides. Si te parece bien, "
+                     "acepta aqui mismo y elige tu hora."),
+    ("Necesito mas detalles", "Para darte un precio exacto necesito saber el largo y si quieres "
+                              "decoracion en todas las unas. ¿Me cuentas por el chat?"),
+]
+STARTER_TIPS = [
+    ("Las primeras 24 horas", "Evita agua muy caliente y productos de limpieza sin guantes."),
+    ("Hidrata tus cuticulas", "Un poco de aceite cada noche hace que el trabajo dure mas."),
+    ("No las arranques", "Si una una se levanta, escribeme: la reparo sin danar tu una natural."),
+]
+
+
+def _starter_content(tenant) -> None:
+    """Servicios, plantillas y consejos de ejemplo para que el salon no arranque vacio.
+
+    Los servicios van sin precio: la manicuri pone los suyos. Todo se puede editar o borrar.
+    """
+    from django_tenants.utils import tenant_context
+
+    from apps.engagement.models import CareTip
+    from apps.quote_templates.models import QuoteTemplate
+    from apps.services.models import Service
+
+    with tenant_context(tenant):
+        if not Service.objects.exists():
+            Service.objects.bulk_create(
+                Service(name=n, description=d, duration_min=m) for n, d, m in STARTER_SERVICES
+            )
+        if not QuoteTemplate.objects.exists():
+            QuoteTemplate.objects.bulk_create(
+                QuoteTemplate(name=n, body=b) for n, b in STARTER_TEMPLATES
+            )
+        if not CareTip.objects.exists():
+            CareTip.objects.bulk_create(
+                CareTip(title=t, body=b, position=i) for i, (t, b) in enumerate(STARTER_TIPS)
+            )
+
+
 class RegisterView(APIView):
     """Registro: crea Tenant + Domain + User OWNER y devuelve sesion."""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
     permission_classes = [AllowAny]
 
@@ -68,6 +117,7 @@ class RegisterView(APIView):
             serializer.is_valid(raise_exception=True)
             user = serializer.save()
         _starter_schedule(user.tenant)
+        _starter_content(user.tenant)
         refresh = RefreshToken.for_user(user)
         refresh["sub"] = str(user.id)
         refresh["tid"] = str(user.tenant_id or "")
@@ -88,6 +138,8 @@ class RegisterView(APIView):
 
 
 class LoginView(TokenObtainPairView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
     permission_classes = [AllowAny]
 
 
@@ -127,6 +179,8 @@ class MeView(APIView):
 class ForgotPasswordView(APIView):
     """Envia enlace de reset (vence 1h). Siempre responde 204 para no filtrar
     si el email existe o no."""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
     permission_classes = [AllowAny]
 
@@ -160,6 +214,8 @@ class ForgotPasswordView(APIView):
 
 
 class ResetPasswordView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
     permission_classes = [AllowAny]
 
     def post(self, request):

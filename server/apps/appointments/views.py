@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -34,8 +34,9 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         start = serializer.validated_data["start_at"]
         end = serializer.validated_data["end_at"]
-        assert_slot_free(start, end)
-        appt = serializer.save()
+        with transaction.atomic():
+            assert_slot_free(start, end)
+            appt = serializer.save()
         # Programar recordatorio en Celery.
         from apps.notifications.tasks import schedule_appointment_reminder
         job = schedule_appointment_reminder(appt.id, start)
@@ -50,9 +51,10 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         instance: Appointment = self.get_object()
         start = serializer.validated_data.get("start_at", instance.start_at)
         end = serializer.validated_data.get("end_at", instance.end_at)
-        if start != instance.start_at or end != instance.end_at:
-            assert_slot_free(start, end, ignore_appointment_id=instance.id)
-        appt = serializer.save()
+        with transaction.atomic():
+            if start != instance.start_at or end != instance.end_at:
+                assert_slot_free(start, end, ignore_appointment_id=instance.id)
+            appt = serializer.save()
         log_action(
             tenant=connection.tenant, user=self.request.user,
             action="UPDATE", entity="Appointment", entity_id=appt.id,
@@ -79,8 +81,13 @@ class AppointmentViewSet(viewsets.ModelViewSet):
                  "code": "already_paid"},
                 status=status.HTTP_409_CONFLICT,
             )
-        appt.status = new
-        appt.save()
+        with transaction.atomic():
+            reviving = appt.status in (AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW)
+            if reviving and new in (AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED):
+                # Mientras estuvo cancelada pudo ocuparse esa hora.
+                assert_slot_free(appt.start_at, appt.end_at, ignore_appointment_id=appt.id)
+            appt.status = new
+            appt.save()
         # Se libero un hueco futuro: se le ofrece a quienes estan en lista de espera.
         if new == AppointmentStatus.CANCELLED and appt.start_at > timezone.now():
             from apps.engagement.models import WaitlistEntry

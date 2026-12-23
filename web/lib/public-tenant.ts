@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 
-import { apiFor } from './hosts';
+import { apiFor, isSalonSlug } from './hosts';
 import { brandTheme, hex } from './brand';
 
 export interface TenantPublic {
@@ -25,10 +25,13 @@ export interface TenantPublic {
   }>;
   galleryItems: Array<{ id: string; storageKey: string; caption: string | null }>;
   careTips: Array<{ id: number; title: string; body: string }>;
+  faqs?: Array<{ q: string; a: string }>;
+  cancelHours?: number;
 }
 
 // cache(): layout, pagina y metadatos comparten una sola consulta por peticion.
 export const getPublicTenant = cache(async (slug: string): Promise<TenantPublic | null> => {
+  if (!isSalonSlug(slug)) return null;
   try {
     const res = await fetch(`${apiFor(slug)}/api/public/tenants/${encodeURIComponent(slug)}/`, {
       cache: 'no-store',

@@ -26,6 +26,19 @@ def _overlap(a_start: time, a_end: time, b_start: time, b_end: time) -> bool:
     return a_start < b_end and a_end > b_start
 
 
+def lock_agenda() -> None:
+    """Una sola reserva a la vez por salon.
+
+    Comprobar que la hora esta libre y crear la cita son dos pasos: sin candado, dos
+    clientas que aceptan a la vez pasan las dos la comprobacion. El candado dura hasta
+    que termina la transaccion, asi que quien llama debe estar dentro de `atomic()`.
+    """
+    from django.db import connection
+
+    with connection.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"agenda:{connection.schema_name}"])
+
+
 def assert_slot_free(
     start_at: datetime,
     end_at: datetime,
@@ -33,6 +46,7 @@ def assert_slot_free(
 ) -> None:
     if end_at <= start_at:
         raise ValidationError({"end_at": "La hora final debe ser despues del inicio"})
+    lock_agenda()
 
     overlapping = Appointment.objects.filter(
         status__in=("PENDING", "CONFIRMED"),

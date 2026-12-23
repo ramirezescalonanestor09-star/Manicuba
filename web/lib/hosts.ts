@@ -11,7 +11,14 @@ export function baseDomain(hostname: string): string {
   return parts.slice(-2).join('.');
 }
 
+/** Nombre de salon valido como subdominio. Cualquier otra cosa no llega a una direccion. */
+export const isSalonSlug = (s: string | null | undefined): s is string =>
+  !!s && /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(s);
+
 function origin(envUrl: string, sub: string | null): string {
+  // El slug viene de la URL que escribe cualquiera: sin esta comprobacion, "/m/otro.com%23"
+  // haria que la web pidiera los datos del salon a un servidor ajeno.
+  if (sub && !isSalonSlug(sub)) sub = null;
   const u = new URL(envUrl);
   const host = (sub ? `${sub}.` : '') + baseDomain(u.hostname);
   return `${u.protocol}//${host}${u.port ? `:${u.port}` : ''}`;

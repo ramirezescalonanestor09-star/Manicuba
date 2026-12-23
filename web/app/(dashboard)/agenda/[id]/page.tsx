@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 
+import { shrinkImage } from '@/lib/shrink-image';
 import { api, apiQueued } from '@/lib/api';
 import { useOutbox, useReloadOnReconnect } from '@/components/SyncStatus';
 import { useToast } from '@/components/Toast';
@@ -87,9 +88,9 @@ export default function AppointmentDetail() {
 
   async function uploadPhoto(file: File | undefined) {
     if (!file) return;
-    const fd = new FormData();
-    fd.append('image', file);
     setUploading(true);
+    const fd = new FormData();
+    fd.append('image', await shrinkImage(file, 2000));
     try {
       setData(await api<Appt>(`/appointments/${params.id}/photo`, { method: 'POST', body: fd }));
       toast.success('Foto guardada: la clienta la vera en su diario');

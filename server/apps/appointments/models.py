@@ -50,6 +50,8 @@ class Appointment(models.Model):
     notes = models.TextField(blank=True)
     # Foto del resultado: la clienta la ve en su "diario de unas".
     result_photo = models.ImageField(upload_to="results/", null=True, blank=True)
+    # La clienta toco "Confirmo que voy".
+    client_confirmed_at = models.DateTimeField(null=True, blank=True)
     reminder_job_id = models.CharField(max_length=80, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { havanaDay } from '@/lib/format';
+import { Insights } from '@/components/Insights';
 import { api, apiQueued } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { useReloadOnReconnect } from '@/components/SyncStatus';
@@ -51,8 +53,8 @@ export default function CajaPage() {
   });
 
   async function load() {
-    const fromIso = new Date(from).toISOString();
-    const toIso = new Date(to + 'T23:59:59').toISOString();
+    const fromIso = havanaDay(from, false);
+    const toIso = havanaDay(to, true);
     const [r, e] = await Promise.all([
       api<Report>(`/cash/report?from=${fromIso}&to=${toIso}`),
       api<Expense[]>(`/cash/expenses?from=${fromIso}&to=${toIso}`),
@@ -227,6 +229,7 @@ export default function CajaPage() {
           </div>
         ))}
       </div>
+      <Insights />
     </div>
   );
 }

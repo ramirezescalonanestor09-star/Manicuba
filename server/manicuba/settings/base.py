@@ -151,7 +151,13 @@ REST_FRAMEWORK = {
         "user": "600/min",
         "public_write": "30/min",
         "public_read": "120/min",
+        # Entrar, registrarse y recuperar clave: pocas por minuto para que no se pueda
+        # probar contrasenas ni crear salones en masa.
+        "auth": "10/min",
     },
+    # Cuantos proxys propios hay delante (nginx = 1). Sin esto el limite se cuenta por la
+    # cabecera X-Forwarded-For completa, que el visitante puede inventar en cada peticion.
+    "NUM_PROXIES": int(env("NUM_PROXIES", "0")) or None,
     "EXCEPTION_HANDLER": "apps.common.exceptions.manicuba_exception_handler",
     # El frontend consume listas planas y numeros (no strings) para los importes.
     "COERCE_DECIMAL_TO_STRING": False,
@@ -190,6 +196,18 @@ CORS_ALLOWED_ORIGIN_REGEXES = [
 # ---------------------------------------------------------------------------
 # Celery
 # ---------------------------------------------------------------------------
+# Contadores de limites compartidos entre procesos (con memoria local cada worker de
+# gunicorn llevaria su propia cuenta). En desarrollo y pruebas basta la memoria local.
+if env("CACHE_URL", ""):
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": env("CACHE_URL", ""),
+        }
+    }
+
+HEALTH_TOKEN = env("HEALTH_TOKEN", "")
+
 CELERY_BROKER_URL = env("REDIS_URL", "redis://localhost:6380/0")
 CELERY_RESULT_BACKEND = env("REDIS_URL", "redis://localhost:6380/0")
 CELERY_TASK_SERIALIZER = "json"
