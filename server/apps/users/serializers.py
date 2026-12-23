@@ -78,16 +78,16 @@ class RegisterSerializer(serializers.Serializer):
     def validate_slug(self, value: str) -> str:
         value = value.lower()
         if not SLUG_RE.match(value):
-            raise serializers.ValidationError("De 3 a 40 letras minusculas, numeros o guiones")
+            raise serializers.ValidationError("De 3 a 40 letras minúsculas, números o guiones")
         if Tenant.objects.filter(slug=value).exists():
-            raise serializers.ValidationError("Ese enlace ya esta tomado")
+            raise serializers.ValidationError("Ese enlace ya está tomado")
         if value == "public" or value in RESERVED_SLUGS or value.startswith("pg-"):
             raise serializers.ValidationError("Slug reservado")
         return value
 
     def validate_email(self, value: str) -> str:
         if User.objects.filter(email=value.lower()).exists():
-            raise serializers.ValidationError("Ese correo ya esta registrado")
+            raise serializers.ValidationError("Ese correo ya está registrado")
         return value.lower()
 
     @transaction.atomic

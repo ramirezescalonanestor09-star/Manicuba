@@ -37,7 +37,7 @@ export function fmtTime(v: DateInput): string {
 
 const STATUS_LABELS: Record<string, string> = {
   NEW: 'Nueva',
-  REVIEWING: 'En revision',
+  REVIEWING: 'En revisión',
   QUOTED: 'Cotizada',
   ACCEPTED: 'Aceptada',
   REJECTED: 'Rechazada',

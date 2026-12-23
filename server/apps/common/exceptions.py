@@ -22,13 +22,13 @@ def manicuba_exception_handler(exc: Exception, context) -> Response | None:
     if response is not None:
         if isinstance(response.data, dict) and "detail" not in response.data:
             response.data = {
-                "detail": "Datos invalidos",
+                "detail": "Datos inválidos",
                 "code": "validation_error",
                 "errors": response.data,
             }
         elif isinstance(response.data, list):
             response.data = {
-                "detail": "Datos invalidos",
+                "detail": "Datos inválidos",
                 "code": "validation_error",
                 "errors": response.data,
             }
@@ -36,7 +36,7 @@ def manicuba_exception_handler(exc: Exception, context) -> Response | None:
 
     if isinstance(exc, DjangoValidationError):
         return Response(
-            {"detail": "Datos invalidos", "code": "validation_error", "errors": exc.message_dict
+            {"detail": "Datos inválidos", "code": "validation_error", "errors": exc.message_dict
              if hasattr(exc, "message_dict") else exc.messages},
             status=status.HTTP_400_BAD_REQUEST,
         )

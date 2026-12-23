@@ -49,7 +49,7 @@ export default function ClientasPage() {
   useEffect(() => {
     api<Reminders>('/clients/reminders').then(setReminders).catch(() => undefined);
   }, []);
-  const salon = loadSession()?.tenant.businessName ?? 'el salon';
+  const salon = loadSession()?.tenant.businessName ?? 'el salón';
 
   async function load() {
     setItems(null);
@@ -101,7 +101,7 @@ export default function ClientasPage() {
           />
           <input
             className="input"
-            placeholder="Telefono"
+            placeholder="Teléfono"
             required
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -128,7 +128,7 @@ export default function ClientasPage() {
           {(reminders.toSchedule ?? []).map((c) => (
             <div key={`s${c.requestId}`} className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm">
-                <strong>{c.fullName}</strong> acepto y falta ponerle hora
+                <strong>{c.fullName}</strong> aceptó y falta ponerle hora
               </p>
               <Link className="btn-ghost shrink-0 text-xs" href={`/solicitudes/${c.requestId}`}>
                 Agendar
@@ -138,7 +138,7 @@ export default function ClientasPage() {
           {(reminders.unconfirmedTomorrow ?? []).map((c) => (
             <div key={`u${c.appointmentId}`} className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm">
-                <strong>{c.fullName}</strong> · manana {fmtTime(c.startAt!)}, sin confirmar
+                <strong>{c.fullName}</strong> · mañana {fmtTime(c.startAt!)}, sin confirmar
               </p>
               <a
                 className="btn-ghost shrink-0 text-xs"
@@ -146,7 +146,7 @@ export default function ClientasPage() {
                 rel="noreferrer"
                 href={whatsappLink(
                   c.phoneE164,
-                  `Hola ${c.fullName.split(' ')[0]}! Te espero manana a las ${fmtTime(c.startAt!)} en ${salon}. ¿Me confirmas que vienes?`,
+                  `¡Hola ${c.fullName.split(' ')[0]}! Te espero mañana a las ${fmtTime(c.startAt!)} en ${salon}. ¿Me confirmas que vienes?`,
                 )}
               >
                 Preguntar
@@ -156,8 +156,8 @@ export default function ClientasPage() {
           {(reminders.quotesWaiting ?? []).map((c) => (
             <div key={`q${c.requestId}`} className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm">
-                <strong>{c.fullName}</strong> · cotizacion sin respuesta hace {c.daysWaiting}{' '}
-                {c.daysWaiting === 1 ? 'dia' : 'dias'}
+                <strong>{c.fullName}</strong> · cotización sin respuesta hace {c.daysWaiting}{' '}
+                {c.daysWaiting === 1 ? 'día' : 'días'}
               </p>
               <a
                 className="btn-ghost shrink-0 text-xs"
@@ -165,7 +165,7 @@ export default function ClientasPage() {
                 rel="noreferrer"
                 href={whatsappLink(
                   c.phoneE164,
-                  `Hola ${c.fullName.split(' ')[0]}! Te deje la cotizacion de ${salon} aqui: ${siteUrl()}/r/${c.publicToken} ¿Te reservo la cita?`,
+                  `¡Hola ${c.fullName.split(' ')[0]}! Te dejé la cotización de ${salon} aquí: ${siteUrl()}/r/${c.publicToken} ¿Te reservo la cita?`,
                 )}
               >
                 Recordar
@@ -183,7 +183,7 @@ export default function ClientasPage() {
                 rel="noreferrer"
                 href={whatsappLink(
                   c.phoneE164,
-                  `Feliz cumpleanos, ${c.fullName.split(' ')[0]}! En ${salon} ${
+                  `¡Feliz cumpleaños, ${c.fullName.split(' ')[0]}! En ${salon} ${
                     reminders.birthdayDiscount > 0
                       ? `tienes ${reminders.birthdayDiscount}% de descuento esta semana.`
                       : 'te esperamos con un detalle.'
@@ -197,7 +197,7 @@ export default function ClientasPage() {
           {reminders.retouch.map((c) => (
             <div key={`r${c.id}`} className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm">
-                <strong>{c.fullName}</strong> · hace {c.daysSinceLastVisit} dias de su ultima visita
+                <strong>{c.fullName}</strong> · hace {c.daysSinceLastVisit} días de su última visita
               </p>
               <a
                 className="btn-ghost shrink-0 text-xs"
@@ -205,7 +205,7 @@ export default function ClientasPage() {
                 rel="noreferrer"
                 href={whatsappLink(
                   c.phoneE164,
-                  `Hola ${c.fullName.split(' ')[0]}! Ya pasaron unas semanas desde tu ultima visita a ${salon}. ¿Te agendo el retoque?`,
+                  `¡Hola ${c.fullName.split(' ')[0]}! Ya pasaron unas semanas desde tu última visita a ${salon}. ¿Te agendo el retoque?`,
                 )}
               >
                 Recordar
@@ -217,7 +217,7 @@ export default function ClientasPage() {
 
       <input
         className="input"
-        placeholder="Buscar por nombre, telefono o correo..."
+        placeholder="Buscar por nombre, teléfono o correo..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
@@ -227,7 +227,7 @@ export default function ClientasPage() {
         {items && items.length === 0 && (
           <EmptyState
             title="Sin clientas"
-            description="Cuando una clienta llene tu formulario publico aparecera aqui."
+            description="Cuando una clienta llene tu formulario público aparecerá aquí."
           />
         )}
         {items?.map((c) => (

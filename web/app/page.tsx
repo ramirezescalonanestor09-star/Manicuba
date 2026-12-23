@@ -44,11 +44,11 @@ export default function HomePage() {
             <div className="animate-fade-up">
               <span className="chip-primary">Hecho en Cuba, para Cuba</span>
               <h1 className="mt-5 font-display text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl">
-                <span className="heading-grad">Tu salon</span>, en el bolsillo de cada clienta.
+                <span className="heading-grad">Tu salón</span>, en el bolsillo de cada clienta.
               </h1>
               <p className="mt-5 max-w-lg text-lg text-fg-soft">
-                Recibe solicitudes con fotos de inspiracion, cotiza al instante y agenda sin
-                lios. CUP, MLC y USD. Funciona aunque tu internet ande lento.
+                Recibe solicitudes con fotos de inspiración, cotiza al instante y agenda sin
+                líos. CUP, MLC y USD. Funciona aunque tu internet ande lento.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link href="/registro" className="btn-primary">
@@ -61,10 +61,10 @@ export default function HomePage() {
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-fg-muted">
                 <span className="flex items-center gap-2">
-                  <Shield size={14} /> Sin tarjeta de credito
+                  <Shield size={14} /> Sin tarjeta de crédito
                 </span>
                 <span className="flex items-center gap-2">
-                  <Globe size={14} /> Tu enlace publico propio
+                  <Globe size={14} /> Tu enlace público propio
                 </span>
               </div>
             </div>
@@ -78,22 +78,22 @@ export default function HomePage() {
         {/* Features */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-6">
           <h2 className="text-center font-display text-3xl font-bold tracking-tight md:text-4xl">
-            Todo lo que necesitas, <span className="heading-grad">nada de mas</span>
+            Todo lo que necesitas, <span className="heading-grad">nada de más</span>
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-center text-fg-soft">
-            Disenado para el dia a dia de la manicuri cubana. Cero curva de aprendizaje.
+            Diseñado para el día a día de la manicuri cubana. Cero curva de aprendizaje.
           </p>
 
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Feature
               icon={<Camera size={20} />}
               title="Solicitudes con fotos"
-              text="Tu clienta sube hasta 5 fotos de inspiracion y cuenta lo que quiere. Tu cotizas al ver el detalle."
+              text="Tu clienta sube hasta 5 fotos de inspiración y cuenta lo que quiere. Tú cotizas al ver el detalle."
             />
             <Feature
               icon={<MessagesSquare size={20} />}
-              title="WhatsApp, Telegram y mas"
-              text="Envia la cotizacion al instante con un click — wa.me, t.me, correo o SMS prellenados."
+              title="WhatsApp, Telegram y más"
+              text="Envía la cotización al instante con un click — wa.me, t.me, correo o SMS prellenados."
             />
             <Feature
               icon={<CreditCard size={20} />}
@@ -113,7 +113,7 @@ export default function HomePage() {
             <Feature
               icon={<WifiOff size={20} />}
               title="Funciona con poco internet"
-              text="PWA instalable, fotos optimizadas y cache para zonas con conexion intermitente."
+              text="PWA instalable, fotos optimizadas y caché para zonas con conexión intermitente."
             />
           </div>
         </section>
@@ -122,10 +122,10 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-4 pb-20 md:px-6">
           <div className="card flex flex-col items-center gap-4 bg-gradient-to-br from-primary-soft to-accent-soft p-10 text-center md:p-14">
             <h3 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
-              Listo para profesionalizar tu salon?
+              ¿Listo para profesionalizar tu salón?
             </h3>
             <p className="max-w-xl text-fg-soft">
-              Crea tu cuenta en 30 segundos y obten un enlace para compartir hoy mismo en tus
+              Crea tu cuenta en 30 segundos y obtén un enlace para compartir hoy mismo en tus
               redes.
             </p>
             <Link href="/registro" className="btn-primary mt-2">
@@ -185,8 +185,8 @@ function PreviewCard() {
               <Sparkles size={16} />
             </div>
             <div className="min-w-0">
-              <p className="font-semibold">Maria Lopez</p>
-              <p className="text-xs text-fg-muted">Quiere disenos en pastel · 3 fotos</p>
+              <p className="font-semibold">María López</p>
+              <p className="text-xs text-fg-muted">Quiere diseños en pastel · 3 fotos</p>
             </div>
             <span className="ml-auto rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
               Nueva
@@ -200,7 +200,7 @@ function PreviewCard() {
           </div>
 
           <div className="rounded-2xl border border-border bg-surface p-3">
-            <p className="text-xs uppercase text-fg-muted">Cotizacion</p>
+            <p className="text-xs uppercase text-fg-muted">Cotización</p>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-display text-2xl font-bold">3500</span>
               <span className="text-sm text-fg-soft">CUP · 2h</span>

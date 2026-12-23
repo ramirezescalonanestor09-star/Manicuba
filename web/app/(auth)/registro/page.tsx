@@ -80,7 +80,7 @@ export default function RegistroPage() {
             <span className="heading-grad">Crea tu cuenta</span>
           </h1>
           <p className="mt-2 text-fg-soft">
-            Tu enlace publico sera <code className="text-primary">manicuba.app/m/&lt;tu-slug&gt;</code>.
+            Tu enlace público será <code className="text-primary">manicuba.app/m/&lt;tu-slug&gt;</code>.
           </p>
 
           <p className="mt-3 rounded-2xl bg-primary-soft/60 px-4 py-3 text-sm">
@@ -111,7 +111,7 @@ export default function RegistroPage() {
               </div>
             </div>
             <div>
-              <label className="label">Slug publico</label>
+              <label className="label">Slug público</label>
               <input
                 className="input"
                 placeholder="ej: yamila-nails"
@@ -132,7 +132,7 @@ export default function RegistroPage() {
                 />
               </div>
               <div>
-                <label className="label">Telefono (Cuba)</label>
+                <label className="label">Teléfono (Cuba)</label>
                 <input
                   className="input"
                   placeholder="+5355551234"
@@ -144,7 +144,7 @@ export default function RegistroPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label">Contrasena</label>
+                <label className="label">Contraseña</label>
                 <input
                   type="password"
                   className="input"
@@ -177,7 +177,7 @@ export default function RegistroPage() {
               {!loading && <ArrowRight size={16} />}
             </button>
             <p className="text-center text-sm text-fg-muted">
-              Ya tienes cuenta?{' '}
+              ¿Ya tienes cuenta?{' '}
               <Link href="/login" className="font-semibold text-primary">
                 Entrar
               </Link>

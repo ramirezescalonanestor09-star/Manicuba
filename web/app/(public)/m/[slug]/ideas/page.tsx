@@ -76,9 +76,9 @@ export default function IdeasPage() {
         <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
           <Dices size={14} /> Juega con ideas
         </p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">No sabes que hacerte?</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">¿No sabes qué hacerte?</h1>
         <p className="mt-2 text-sm text-fg-soft">
-          Dinos que te gusta y te mostramos combinaciones al azar. Son dibujos para inspirarte: el
+          Dinos qué te gusta y te mostramos combinaciones al azar. Son dibujos para inspirarte: el
           resultado real lo ajusta tu manicuri.
         </p>
       </header>
@@ -93,7 +93,7 @@ export default function IdeasPage() {
 
           {step === 0 && (
             <>
-              <h2 className="mt-5 text-lg font-semibold">Que colores te gustan?</h2>
+              <h2 className="mt-5 text-lg font-semibold">¿Qué colores te gustan?</h2>
               <p className="mt-1 text-sm text-fg-muted">Elige hasta 3, o ninguno y te sorprendemos.</p>
               <div className="mt-4 grid grid-cols-4 gap-3">
                 {COLORS.map((c) => {
@@ -125,7 +125,7 @@ export default function IdeasPage() {
 
           {step === 1 && (
             <>
-              <h2 className="mt-5 text-lg font-semibold">Que estilo te llama?</h2>
+              <h2 className="mt-5 text-lg font-semibold">¿Qué estilo te llama?</h2>
               <p className="mt-1 text-sm text-fg-muted">Marca los que quieras. Sin marcar, mezclamos de todo.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {KINDS.map((k) => (
@@ -175,11 +175,11 @@ export default function IdeasPage() {
           <div className="mt-6 flex items-center justify-between gap-3">
             {step > 0 ? (
               <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>
-                <ArrowLeft size={16} /> Atras
+                <ArrowLeft size={16} /> Atrás
               </button>
             ) : (
               <button type="button" className="btn-ghost" onClick={() => roll({ ...prefs, colors: [], kinds: [], shape: null, length: null })}>
-                <Shuffle size={16} /> Sorprendeme
+                <Shuffle size={16} /> Sorpréndeme
               </button>
             )}
             {step < 2 ? (
@@ -229,13 +229,13 @@ export default function IdeasPage() {
           <div className="w-full max-w-md rounded-t-3xl bg-surface p-5 sm:rounded-3xl" style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
             <NailArt ref={bigRef} idea={open} className="w-full rounded-2xl" />
             <p className="mt-3 text-sm text-fg-soft">{describeIdea(open).replace('Me gusta esta idea: ', '')}</p>
-            <p className="mt-1 text-xs text-fg-muted">Dibujo orientativo. Tu manicuri te dira como quedaria y el precio.</p>
+            <p className="mt-1 text-xs text-fg-muted">Dibujo orientativo. Tu manicuri te dirá cómo quedaría y el precio.</p>
             <div className="mt-4 flex gap-3">
               <button type="button" className="btn-ghost" onClick={() => setSaved(toggleSavedIdea(open))}>
                 <Heart size={16} fill={isSaved(open) ? 'currentColor' : 'none'} /> {isSaved(open) ? 'Guardada' : 'Guardar'}
               </button>
               <button type="button" className="btn-primary flex-1" disabled={busy} onClick={() => want(open)}>
-                Quiero algo asi <Sparkles size={16} />
+                Quiero algo así <Sparkles size={16} />
               </button>
             </div>
           </div>

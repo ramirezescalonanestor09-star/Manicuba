@@ -45,7 +45,7 @@ def assert_slot_free(
     ignore_appointment_id: int | None = None,
 ) -> None:
     if end_at <= start_at:
-        raise ValidationError({"end_at": "La hora final debe ser despues del inicio"})
+        raise ValidationError({"end_at": "La hora final debe ser después del inicio"})
     lock_agenda()
 
     overlapping = Appointment.objects.filter(
@@ -78,7 +78,7 @@ def assert_slot_free(
             else True
         )
         if within:
-            raise ValidationError({"detail": "Ese dia esta bloqueado"})
+            raise ValidationError({"detail": "Ese día está bloqueado"})
 
     extras = [e for e in exceptions if e.type == ExceptionType.EXTRA]
     candidates = [(w.start_time, w.end_time) for w in windows] + [
@@ -89,10 +89,10 @@ def assert_slot_free(
         # horario y ese dia no trabaja (domingo, por ejemplo), el dia esta cerrado.
         if not AvailabilityWindow.objects.exists():
             return
-        raise ValidationError({"detail": "Ese dia no trabajas segun tu horario"})
+        raise ValidationError({"detail": "Ese día no trabajas según tu horario"})
 
     if not any(s <= start_t and end_t <= e for s, e in candidates):
-        raise ValidationError({"detail": "Esa hora esta fuera de tu horario disponible"})
+        raise ValidationError({"detail": "Esa hora está fuera de tu horario disponible"})
 
 
 def free_slots(day, duration_min: int = 60, step_min: int = 30) -> list[datetime]:

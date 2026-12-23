@@ -8,12 +8,12 @@ const FILES = 'manicuba-files';
 const PRECACHE = ['/manifest.json', '/icons/icon-192.png'];
 
 const OFFLINE_HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexion</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión</title>
 <style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;
 background:#fff5f7;color:#2b1a2e;text-align:center;padding:24px}a{display:inline-block;margin-top:16px;
 padding:12px 20px;border-radius:999px;background:#ec4f7a;color:#fff;text-decoration:none;font-weight:600}
-p{color:#6b5870;max-width:320px}</style></head><body><div><h1>Sin conexion</h1>
-<p>Esta pantalla todavia no se habia guardado en el telefono. Las que ya abriste antes siguen disponibles.</p>
+p{color:#6b5870;max-width:320px}</style></head><body><div><h1>Sin conexión</h1>
+<p>Esta pantalla todavía no se había guardado en el teléfono. Las que ya abriste antes siguen disponibles.</p>
 <a href="javascript:history.back()">Volver</a></div></body></html>`;
 
 self.addEventListener('install', (event) => {

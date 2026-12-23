@@ -93,16 +93,16 @@ export function InstallSalonApp({ businessName }: { businessName: string }) {
         <ol className="mt-4 space-y-2 text-sm text-fg-soft">
           <li className="flex items-center gap-2">
             <Share size={16} className="shrink-0 text-primary" />
-            1. Toca el boton Compartir de tu navegador.
+            1. Toca el botón Compartir de tu navegador.
           </li>
           <li className="flex items-center gap-2">
             <SquarePlus size={16} className="shrink-0 text-primary" />
-            2. Elige &quot;Anadir a pantalla de inicio&quot;.
+            2. Elige &quot;Añadir a pantalla de inicio&quot;.
           </li>
         </ol>
       ) : (
         <button onClick={install} className="btn-primary mt-4 w-full text-sm">
-          Guardar en mi telefono
+          Guardar en mi teléfono
         </button>
       )}
     </aside>

@@ -59,8 +59,8 @@ export const KINDS: Array<{ id: NailKind; label: string }> = [
   { id: 'corazones', label: 'Corazones' },
   { id: 'estrellas', label: 'Destellos' },
   { id: 'ondas', label: 'Ondas' },
-  { id: 'lineas', label: 'Lineas' },
-  { id: 'marmol', label: 'Marmol' },
+  { id: 'lineas', label: 'Líneas' },
+  { id: 'marmol', label: 'Mármol' },
   { id: 'puntos', label: 'Puntos' },
 ];
 
@@ -212,8 +212,8 @@ const KIND_TEXT: Record<NailKind, (p: NailPaint) => string> = {
   corazones: (p) => `${colorName(p.base)} con corazones en ${colorName(p.accent)}`,
   estrellas: (p) => `${colorName(p.base)} con destellos en ${colorName(p.accent)}`,
   ondas: (p) => `${colorName(p.base)} con ondas en ${colorName(p.accent)}`,
-  lineas: (p) => `${colorName(p.base)} con lineas en ${colorName(p.accent)}`,
-  marmol: (p) => `efecto marmol en ${colorName(p.base)} y ${colorName(p.accent)}`,
+  lineas: (p) => `${colorName(p.base)} con líneas en ${colorName(p.accent)}`,
+  marmol: (p) => `efecto mármol en ${colorName(p.base)} y ${colorName(p.accent)}`,
   puntos: (p) => `${colorName(p.base)} con puntos en ${colorName(p.accent)}`,
 };
 
@@ -227,7 +227,7 @@ export function describeIdea(idea: NailIdea): string {
   const rest = sorted.slice(1).map(([t]) => t);
   const accent = rest.length
     ? `, ${counts.get(rest[0]) === 1 ? 'y una de acento en' : 'alternadas con'} ${rest.join(' y ')}`
-    : ' en todas las unas';
+    : ' en todas las uñas';
   return `Me gusta esta idea: ${mainText}${accent}. Forma ${idea.shape}, ${idea.length}.`;
 }
 

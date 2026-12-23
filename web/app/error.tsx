@@ -7,7 +7,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
       <div>
         <h1 className="font-display text-3xl font-bold">No se pudo cargar</h1>
         <p className="mt-2 text-fg-soft">
-          Suele ser la conexion. Revisa que tengas datos o wifi y vuelve a intentarlo.
+          Suele ser la conexión. Revisa que tengas datos o wifi y vuelve a intentarlo.
         </p>
         <button className="btn-primary mt-6" onClick={() => reset()}>
           Reintentar

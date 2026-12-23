@@ -80,7 +80,7 @@ export default function PortafolioPage() {
   }
 
   async function remove(id: string) {
-    const ok = await confirm('¿Eliminar esta foto? Dejara de verse en tu pagina publica.');
+    const ok = await confirm('¿Eliminar esta foto? Dejará de verse en tu página pública.');
     if (!ok) return;
     try {
       await api(`/gallery/${id}`, { method: 'DELETE' });
@@ -109,7 +109,7 @@ export default function PortafolioPage() {
       a.click();
       URL.revokeObjectURL(url);
       await navigator.clipboard?.writeText(text).catch(() => undefined);
-      toast.show('Foto descargada y texto copiado: pegalo donde la publiques.');
+      toast.show('Foto descargada y texto copiado: pégalo donde la publiques.');
     } catch (err) {
       // AbortError: cerro el menu de compartir sin elegir nada.
       if ((err as Error)?.name !== 'AbortError') {
@@ -129,7 +129,7 @@ export default function PortafolioPage() {
         <input ref={fileRef} type="file" accept="image/*" required className="min-w-0 text-sm" />
         <input
           className="input"
-          placeholder="Descripcion (opcional)"
+          placeholder="Descripción (opcional)"
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
         />
@@ -140,8 +140,8 @@ export default function PortafolioPage() {
 
       {items && items.length === 0 && (
         <EmptyState
-          title="Tu portafolio esta vacio"
-          description="Sube fotos de tus trabajos: se muestran en tu pagina publica."
+          title="Tu portafolio está vacío"
+          description="Sube fotos de tus trabajos: se muestran en tu página pública."
         />
       )}
 

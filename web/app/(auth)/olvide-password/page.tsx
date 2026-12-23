@@ -22,10 +22,10 @@ export default function OlvidePasswordPage() {
 
   return (
     <main className="mx-auto max-w-md px-6 py-16">
-      <h1 className="text-3xl font-bold text-primary">Restablecer contrasena</h1>
+      <h1 className="text-3xl font-bold text-primary">Restablecer contraseña</h1>
       {done ? (
         <p className="mt-6 card">
-          Si ese correo existe, te enviamos un enlace para restablecer tu contrasena. Revisa tu
+          Si ese correo existe, te enviamos un enlace para restablecer tu contraseña. Revisa tu
           bandeja (vence en 1 hora).
         </p>
       ) : (

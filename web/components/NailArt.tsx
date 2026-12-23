@@ -287,7 +287,7 @@ export const NailArt = forwardRef<SVGSVGElement, { idea: NailIdea; className?: s
       viewBox="0 0 300 300"
       className={className}
       role="img"
-      aria-label="Idea de diseno de unas"
+      aria-label="Idea de diseño de uñas"
     >
       <defs>
         <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="0" y2="1">

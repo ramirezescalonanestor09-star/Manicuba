@@ -16,7 +16,7 @@ interface Props {
   onSelect?: (id: string) => void;
 }
 
-const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
+const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const HOURS = Array.from({ length: 14 }, (_, i) => 7 + i); // 7:00 a 20:00
 
 const STATUS_COLOR: Record<string, string> = {

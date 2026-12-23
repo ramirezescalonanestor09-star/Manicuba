@@ -38,7 +38,7 @@ export function SalonGallery({
             <div className="relative">
               <img
                 src={`/files/${g.storageKey}`}
-                alt={g.caption ?? 'Trabajo del salon'}
+                alt={g.caption ?? 'Trabajo del salón'}
                 loading="lazy"
                 className="aspect-square w-full object-cover"
               />

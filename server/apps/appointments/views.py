@@ -72,12 +72,12 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         }
         if new not in allowed:
             return Response(
-                {"detail": "Estado no valido", "code": "invalid_status"},
+                {"detail": "Estado no válido", "code": "invalid_status"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if appt.paid_at:
             return Response(
-                {"detail": "La cita ya esta cobrada; no se puede cambiar su estado",
+                {"detail": "La cita ya está cobrada; no se puede cambiar su estado",
                  "code": "already_paid"},
                 status=status.HTTP_409_CONFLICT,
             )
@@ -109,7 +109,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         s.is_valid(raise_exception=True)
         if s.validated_data.get("ifUnpaid") and appt.paid_at:
             return Response(
-                {"detail": "Esta cita ya tenia un pago registrado", "code": "already_paid"},
+                {"detail": "Esta cita ya tenía un pago registrado", "code": "already_paid"},
                 status=status.HTTP_409_CONFLICT,
             )
         already_paid = appt.paid_at is not None

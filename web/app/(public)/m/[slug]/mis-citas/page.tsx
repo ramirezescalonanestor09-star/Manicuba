@@ -74,8 +74,8 @@ const APPT_CHIP: Record<string, string> = {
 };
 const REQUEST_LABEL: Record<string, string> = {
   NEW: 'Recibida',
-  REVIEWING: 'En revision',
-  QUOTED: 'Cotizacion lista',
+  REVIEWING: 'En revisión',
+  QUOTED: 'Cotización lista',
 };
 
 export default function MisCitasPage() {
@@ -101,7 +101,7 @@ export default function MisCitasPage() {
 
   /** Confirmar, cancelar o cambiar de hora una cita propia. */
   async function apptAction(id: number, action: 'confirm' | 'cancel' | 'reschedule', slot?: string) {
-    if (action === 'cancel' && !window.confirm('¿Cancelar esta cita? La hora quedara libre para otra clienta.')) return;
+    if (action === 'cancel' && !window.confirm('¿Cancelar esta cita? La hora quedará libre para otra clienta.')) return;
     setBusy(true);
     try {
       await publicApi(`/public/me/appointments/${id}/${action}`, {
@@ -114,7 +114,7 @@ export default function MisCitasPage() {
       setMoving(null);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo. Intentalo de nuevo.');
+      toast.error(err instanceof Error ? err.message : 'No se pudo. Inténtalo de nuevo.');
     } finally {
       setBusy(false);
     }
@@ -170,7 +170,7 @@ export default function MisCitasPage() {
         method: 'POST',
         json: { ...identity(), day: Number(bday.day), month: Number(bday.month) },
       });
-      toast.success('Guardado. Te esperamos en tu cumpleanos');
+      toast.success('Guardado. Te esperamos en tu cumpleaños');
       load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
@@ -180,14 +180,14 @@ export default function MisCitasPage() {
   async function invite() {
     if (!me?.client) return;
     const url = `${window.location.origin}/m/${params.slug}?ref=${me.client.referralCode}`;
-    const text = 'Te recomiendo a mi manicuri. Pide tu cita aqui:';
+    const text = 'Te recomiendo a mi manicuri. Pide tu cita aquí:';
     try {
       if (navigator.share) {
         await navigator.share({ text, url });
         return;
       }
       await navigator.clipboard.writeText(`${text} ${url}`);
-      toast.success('Enlace copiado: pegalo en el chat de tu amiga');
+      toast.success('Enlace copiado: pégalo en el chat de tu amiga');
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') toast.error('No se pudo compartir');
     }
@@ -241,17 +241,17 @@ export default function MisCitasPage() {
 
         {badLink && (
           <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
-            Ese enlace ya no es valido. Pidele a tu manicuri que te envie uno nuevo.
+            Ese enlace ya no es válido. Pídele a tu manicuri que te envíe uno nuevo.
           </p>
         )}
 
         {me?.waitlist.offerStartAt && (
           <section className="card border-primary/40 bg-primary-soft">
             <p className="flex items-center gap-2 font-semibold">
-              <BellRing size={18} className="text-primary" /> Se libero un hueco
+              <BellRing size={18} className="text-primary" /> Se liberó un hueco
             </p>
             <p className="mt-1 text-sm text-fg-soft">
-              {fmtDateTime(me.waitlist.offerStartAt)} — pidelo antes de que lo tome otra clienta.
+              {fmtDateTime(me.waitlist.offerStartAt)} — pídelo antes de que lo tome otra clienta.
             </p>
             <Link
               href={`/m/${params.slug}/agendar?hueco=${encodeURIComponent(me.waitlist.offerStartAt)}`}
@@ -266,7 +266,7 @@ export default function MisCitasPage() {
           <section className="card flex items-start gap-3 bg-gradient-to-br from-primary-soft to-accent-soft">
             <Cake size={22} className="mt-0.5 shrink-0 text-primary" />
             <div>
-              <p className="font-semibold">Feliz cumpleanos, {me.client.fullName.split(' ')[0]}</p>
+              <p className="font-semibold">Feliz cumpleaños, {me.client.fullName.split(' ')[0]}</p>
               <p className="text-sm text-fg-soft">
                 Esta semana tienes {me.loyalty.birthdayDiscount}% de descuento en tu cita.
               </p>
@@ -278,7 +278,7 @@ export default function MisCitasPage() {
           <section className="card">
             <p className="font-semibold">¿Te toca el retoque?</p>
             <p className="mt-1 text-sm text-fg-soft">
-              Tu ultima visita fue hace {me.client.daysSinceLastVisit} dias.
+              Tu última visita fue hace {me.client.daysSinceLastVisit} días.
             </p>
             <Link href={`/m/${params.slug}/agendar`} className="btn-primary mt-3 text-sm">
               Agendar <Sparkles size={14} />
@@ -296,7 +296,7 @@ export default function MisCitasPage() {
                 <p className="font-display text-lg font-bold">Hola, {me.client.fullName.split(' ')[0]}</p>
                 <p className="text-sm text-fg-soft">
                   {rewardReady
-                    ? `Tarjeta completa: tienes ${me.loyalty.discount}% de descuento en tu proxima cita.`
+                    ? `Tarjeta completa: tienes ${me.loyalty.discount}% de descuento en tu próxima cita.`
                     : `${every - stamps === 1 ? 'Te falta 1 visita' : `Te faltan ${every - stamps} visitas`} para tu ${me.loyalty.discount}% de descuento.`}
                 </p>
               </div>
@@ -328,19 +328,19 @@ export default function MisCitasPage() {
         {empty && (
           <section className="card text-center">
             <CalendarHeart size={28} className="mx-auto text-primary" />
-            <p className="mt-3 font-semibold">Aqui veras tus citas</p>
+            <p className="mt-3 font-semibold">Aquí verás tus citas</p>
             <p className="mt-1 text-sm text-fg-soft">
-              Pide tu primera cotizacion y este telefono la recordara.
+              Pide tu primera cotización y este teléfono la recordará.
             </p>
             <Link href={`/m/${params.slug}/agendar`} className="btn-primary mt-4 text-sm">
-              Pedir cotizacion <Sparkles size={14} />
+              Pedir cotización <Sparkles size={14} />
             </Link>
           </section>
         )}
 
         {upcoming.length > 0 && (
           <section>
-            <h2 className="font-display text-lg font-semibold">Proximas citas</h2>
+            <h2 className="font-display text-lg font-semibold">Próximas citas</h2>
             <div className="mt-2 grid gap-2">
               {upcoming.map((a) => (
                 <article key={a.id} className="card min-w-0">
@@ -456,7 +456,7 @@ export default function MisCitasPage() {
               <p className="font-semibold">Lista de espera</p>
               <p className="text-sm text-fg-soft">
                 {me.waitlist.joined
-                  ? 'Estas en la lista: aqui veras el hueco cuando alguien cancele.'
+                  ? 'Estás en la lista: aquí verás el hueco cuando alguien cancele.'
                   : '¿No hay hueco pronto? Te avisamos si alguien cancela.'}
               </p>
             </div>
@@ -471,13 +471,13 @@ export default function MisCitasPage() {
 
         {diary.length > 0 && (
           <section>
-            <h2 className="font-display text-lg font-semibold">Mi diario de unas</h2>
+            <h2 className="font-display text-lg font-semibold">Mi diario de uñas</h2>
             <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {diary.map((a) => (
                 <figure key={a.id} className="overflow-hidden rounded-2xl border border-border bg-surface">
                   <img
                     src={`/files/${a.photo}`}
-                    alt={`Unas del ${fmtDate(a.startAt)}`}
+                    alt={`Uñas del ${fmtDate(a.startAt)}`}
                     className="aspect-square w-full object-cover"
                   />
                   <figcaption className="px-3 py-2 text-xs text-fg-soft">
@@ -520,12 +520,12 @@ export default function MisCitasPage() {
         {me?.client && !me.client.birthday && (
           <form onSubmit={saveBirthday} className="card space-y-3">
             <p className="flex items-center gap-2 font-semibold">
-              <Cake size={18} className="text-primary" /> ¿Cuando es tu cumpleanos?
+              <Cake size={18} className="text-primary" /> ¿Cuándo es tu cumpleaños?
             </p>
             <p className="text-sm text-fg-soft">
               {me.loyalty.birthdayDiscount > 0
-                ? `Dinoslo y tendras ${me.loyalty.birthdayDiscount}% de descuento esa semana.`
-                : 'Dinoslo para tenerte un detalle ese dia.'}
+                ? `Dínoslo y tendrás ${me.loyalty.birthdayDiscount}% de descuento esa semana.`
+                : 'Dínoslo para tenerte un detalle ese día.'}
             </p>
             <div className="flex gap-2">
               <input
@@ -534,8 +534,8 @@ export default function MisCitasPage() {
                 type="number"
                 min="1"
                 max="31"
-                placeholder="Dia"
-                aria-label="Dia"
+                placeholder="Día"
+                aria-label="Día"
                 required
                 value={bday.day}
                 onChange={(e) => setBday({ ...bday, day: e.target.value })}
@@ -598,16 +598,16 @@ export default function MisCitasPage() {
         {me && !me.full && !empty && (
           <p className="flex items-start gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-fg-soft">
             <KeyRound size={18} className="mt-0.5 shrink-0 text-primary" />
-            Este telefono solo muestra lo que pediste desde aqui. Para ver todo tu historial y tus
-            puntos, pidele a tu manicuri tu enlace personal.
+            Este teléfono solo muestra lo que pediste desde aquí. Para ver todo tu historial y tus
+            puntos, pídele a tu manicuri tu enlace personal.
           </p>
         )}
 
         {me?.full && (
           <p className="text-center text-xs text-fg-muted">
-            ¿No es tu telefono?{' '}
+            ¿No es tu teléfono?{' '}
             <button onClick={signOut} className="text-primary underline">
-              Olvidar mis datos aqui
+              Olvidar mis datos aquí
             </button>
           </p>
         )}

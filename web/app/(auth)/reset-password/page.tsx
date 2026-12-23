@@ -21,7 +21,7 @@ function ResetInner() {
     e.preventDefault();
     setError(null);
     if (password !== confirm) {
-      setError('Las contrasenas no coinciden');
+      setError('Las contraseñas no coinciden');
       return;
     }
     setLoading(true);
@@ -42,7 +42,7 @@ function ResetInner() {
   if (!token) {
     return (
       <div className="card text-center">
-        <p className="text-red-600 dark:text-red-400">Token invalido o vencido.</p>
+        <p className="text-red-600 dark:text-red-400">Token inválido o vencido.</p>
         <Link href="/olvide-password" className="mt-4 inline-block text-primary">
           Pedir un nuevo enlace
         </Link>
@@ -53,14 +53,14 @@ function ResetInner() {
   return (
     <div className="animate-fade-up">
       <h1 className="font-display text-4xl font-bold tracking-tight">
-        <span className="heading-grad">Nueva contrasena</span>
+        <span className="heading-grad">Nueva contraseña</span>
       </h1>
       <p className="mt-2 text-fg-soft">Elige una de al menos 8 caracteres.</p>
 
       <form onSubmit={onSubmit} className="card mt-6 space-y-4">
         <div>
           <label htmlFor="new-password" className="label">
-            Contrasena
+            Contraseña
           </label>
           <input
             id="new-password"

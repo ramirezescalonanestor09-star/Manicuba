@@ -11,18 +11,18 @@ export interface QuoteShareInput {
 
 export function buildQuoteMessage(input: QuoteShareInput): string {
   const lines = [
-    `Hola ${input.clientName}!`,
+    `¡Hola ${input.clientName}!`,
     ``,
-    `${input.manicuriName} ha preparado tu cotizacion personalizada:`,
+    `${input.manicuriName} ha preparado tu cotización personalizada:`,
     `Total: ${input.amountFormatted}`,
   ];
-  if (input.validUntil) lines.push(`Valida hasta: ${input.validUntil}`);
+  if (input.validUntil) lines.push(`Válida hasta: ${input.validUntil}`);
   if (input.customMessage) {
     lines.push('');
     lines.push(input.customMessage);
   }
   lines.push('');
-  lines.push(`Mira los detalles y confirma aqui: ${input.publicUrl}`);
+  lines.push(`Mira los detalles y confirma aquí: ${input.publicUrl}`);
   return lines.join('\n');
 }
 

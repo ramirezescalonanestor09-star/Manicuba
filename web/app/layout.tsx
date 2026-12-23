@@ -20,7 +20,7 @@ const display = Outfit({
 export const metadata: Metadata = {
   title: 'Manicuba — La plataforma de las manicuris cubanas',
   description:
-    'Recibe solicitudes de tus clientas con fotos de inspiracion, cotiza y agenda en minutos. CUP, MLC y USD.',
+    'Recibe solicitudes de tus clientas con fotos de inspiración, cotiza y agenda en minutos. CUP, MLC y USD.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,

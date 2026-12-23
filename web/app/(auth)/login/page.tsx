@@ -60,7 +60,7 @@ function LoginInner() {
 
       {justReset && (
         <div className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">
-          Contrasena actualizada. Ya puedes entrar.
+          Contraseña actualizada. Ya puedes entrar.
         </div>
       )}
 
@@ -81,7 +81,7 @@ function LoginInner() {
         </div>
         <div>
           <label htmlFor="password" className="label">
-            Contrasena
+            Contraseña
           </label>
           <input
             id="password"
@@ -105,7 +105,7 @@ function LoginInner() {
 
         <div className="flex items-center justify-between text-sm text-fg-muted">
           <Link href="/olvide-password" className="hover:text-primary">
-            Olvide mi contrasena
+            Olvidé mi contraseña
           </Link>
           <Link href="/registro" className="font-semibold text-primary">
             Crear cuenta

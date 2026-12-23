@@ -75,7 +75,7 @@ def on_quote_changed(sender, instance: Quote, created: bool, **kwargs):
         notify(
             event_type=EventType.QUOTE_RECEIVED,
             recipient_client=req.client,
-            title="Te enviaron una cotizacion",
+            title="Te enviaron una cotización",
             body=f"Total: {instance.amount} {instance.currency}",
             link=f"{_web_url()}/r/{req.public_token}",
             data={"requestId": req.id, "amount": str(instance.amount)},
@@ -87,7 +87,7 @@ def on_quote_changed(sender, instance: Quote, created: bool, **kwargs):
             notify(
                 event_type=EventType.QUOTE_ACCEPTED,
                 recipient_user=user,
-                title=f"{req.client.full_name} acepto la cotizacion",
+                title=f"{req.client.full_name} aceptó la cotización",
                 body=f"Total: {instance.amount} {instance.currency}",
                 link=f"{_web_url()}/solicitudes/{req.id}",
                 data={"requestId": req.id},
@@ -98,7 +98,7 @@ def on_quote_changed(sender, instance: Quote, created: bool, **kwargs):
             notify(
                 event_type=EventType.QUOTE_REJECTED,
                 recipient_user=user,
-                title=f"{req.client.full_name} rechazo la cotizacion",
+                title=f"{req.client.full_name} rechazó la cotización",
                 body="Puedes seguir conversando por chat.",
                 link=f"{_web_url()}/solicitudes/{req.id}",
                 data={"requestId": req.id},
@@ -136,7 +136,7 @@ def on_appointment_changed(sender, instance: Appointment, created: bool, **kwarg
         )
 
 
-_DAYS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+_DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 
 def when_text(dt) -> str:

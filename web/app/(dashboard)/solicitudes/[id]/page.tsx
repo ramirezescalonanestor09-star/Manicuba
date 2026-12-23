@@ -114,7 +114,7 @@ export default function RequestDetail() {
         if (cur) {
           setCurrency(cur);
           setAmount((a) => a || String(prices[cur]));
-          setSuggested(`Precio de ${d.service!.name}: ${prices[cur]} ${cur}. Cambialo si lleva algo extra.`);
+          setSuggested(`Precio de ${d.service!.name}: ${prices[cur]} ${cur}. Cámbialo si lleva algo extra.`);
         } else if (d.preferredCurrency) {
           setCurrency(d.preferredCurrency);
         }
@@ -145,7 +145,7 @@ export default function RequestDetail() {
         },
       });
       await refresh();
-      toast.success('Cotizacion guardada');
+      toast.success('Cotización guardada');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error';
       setError(msg);
@@ -201,7 +201,7 @@ export default function RequestDetail() {
         </div>
         <div className="flex gap-2">
           <button className="btn-ghost text-sm" onClick={() => setStatus('REVIEWING')}>
-            Marcar en revision
+            Marcar en revisión
           </button>
           <button className="btn-ghost text-sm" onClick={() => setStatus('REJECTED')}>
             Rechazar
@@ -213,8 +213,8 @@ export default function RequestDetail() {
         <section className="card border-primary/40">
           <h2 className="text-lg font-semibold text-primary">Falta agendar esta cita</h2>
           <p className="mt-1 text-sm text-fg-soft">
-            {data.client.fullName.split(' ')[0]} acepto la cotizacion sin fijar hora. Elige una de tus
-            horas libres y avisale.
+            {data.client.fullName.split(' ')[0]} aceptó la cotización sin fijar hora. Elige una de tus
+            horas libres y avísale.
           </p>
           <div className="mt-3">
             <SlotPicker
@@ -258,7 +258,7 @@ export default function RequestDetail() {
               className="h-16 w-16 shrink-0 rounded-xl object-cover"
             />
             <p className="text-sm">
-              <strong>Quiere este diseno de tu portafolio</strong>
+              <strong>Quiere este diseño de tu portafolio</strong>
               {data.inspiration.caption ? <><br />{data.inspiration.caption}</> : null}
             </p>
           </div>
@@ -280,7 +280,7 @@ export default function RequestDetail() {
 
       <section className="card">
         <h2 className="text-lg font-semibold text-primary">
-          {data.quote ? 'Editar cotizacion' : 'Cotizar'}
+          {data.quote ? 'Editar cotización' : 'Cotizar'}
         </h2>
         <form onSubmit={submitQuote} className="mt-3 space-y-3">
           {suggested && !data.quote && <p className="text-sm text-fg-soft">{suggested}</p>}
@@ -310,7 +310,7 @@ export default function RequestDetail() {
               </select>
             </div>
             <div>
-              <label className="label">Valida hasta</label>
+              <label className="label">Válida hasta</label>
               <input
                 type="date"
                 className="input"
@@ -347,14 +347,14 @@ export default function RequestDetail() {
             />
           </div>
           <button type="submit" className="btn-primary" disabled={submitting}>
-            {submitting ? 'Guardando...' : data.quote ? 'Actualizar cotizacion' : 'Enviar cotizacion'}
+            {submitting ? 'Guardando...' : data.quote ? 'Actualizar cotización' : 'Enviar cotización'}
           </button>
         </form>
       </section>
 
       {data.quote && (
         <section className="card">
-          <h2 className="text-lg font-semibold text-primary">Compartir cotizacion</h2>
+          <h2 className="text-lg font-semibold text-primary">Compartir cotización</h2>
           <p className="mt-2 text-sm text-fg-soft">
             Total:{' '}
             <strong>{formatAmount(data.quote.amount, data.quote.currency)}</strong>
@@ -383,7 +383,7 @@ export default function RequestDetail() {
               <a
                 href={mailtoLink(
                   data.client.email,
-                  'Tu cotizacion en ' + (session?.tenant.businessName ?? 'Manicuba'),
+                  'Tu cotización en ' + (session?.tenant.businessName ?? 'Manicuba'),
                   shareMessage,
                 )}
                 className="btn-ghost text-sm"

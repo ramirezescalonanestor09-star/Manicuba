@@ -107,7 +107,7 @@ export function SyncStatus() {
     try {
       const sent = await flushOutbox();
       if (sent === 0 && outboxList().some((i) => i.status === 'pending')) {
-        toast.error('Todavia no hay conexion. Se enviara solo cuando vuelva.');
+        toast.error('Todavía no hay conexión. Se enviará solo cuando vuelva.');
       }
     } finally {
       setSending(false);
@@ -120,10 +120,10 @@ export function SyncStatus() {
         <div className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
           <CloudOff size={18} className="shrink-0" />
           <p>
-            <strong>Sin conexion.</strong>{' '}
+            <strong>Sin conexión.</strong>{' '}
             {net.dataAt
-              ? `Estas viendo lo guardado en el telefono (actualizado ${ago(net.dataAt)}).`
-              : 'Lo que registres se guardara y se enviara al volver la senal.'}
+              ? `Estás viendo lo guardado en el teléfono (actualizado ${ago(net.dataAt)}).`
+              : 'Lo que registres se guardará y se enviará al volver la señal.'}
           </p>
         </div>
       )}
@@ -160,7 +160,7 @@ export function SyncStatus() {
           <div className="min-w-0 flex-1">
             <p className="font-semibold">No se pudo guardar: {i.label}</p>
             <p className="text-fg-soft">
-              {i.error}. Revisalo y, si hace falta, registralo de nuevo.
+              {i.error}. Revísalo y, si hace falta, regístralo de nuevo.
             </p>
           </div>
           <button onClick={() => outboxRemove(i.key)} className="btn-ghost shrink-0 text-xs">

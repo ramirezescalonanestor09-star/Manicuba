@@ -36,9 +36,9 @@ export function QuoteDecision({
       const code = err instanceof ApiError ? codeOf(err) : null;
       if (code === 'needs_slot' || code === 'slot_taken') {
         setSlot('');
-        setPicking(err instanceof Error ? err.message : 'Elige el dia y la hora de tu cita.');
+        setPicking(err instanceof Error ? err.message : 'Elige el día y la hora de tu cita.');
       } else {
-        setError(err instanceof Error ? err.message : 'No se pudo enviar. Intentalo de nuevo.');
+        setError(err instanceof Error ? err.message : 'No se pudo enviar. Inténtalo de nuevo.');
       }
     } finally {
       setLoading(false);

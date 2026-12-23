@@ -57,7 +57,7 @@ class RequestViewSet(viewsets.ReadOnlyModelViewSet):
         new = request.data.get("status")
         if new not in dict(RequestStatus.choices):
             return Response(
-                {"detail": "Estado invalido"}, status=status.HTTP_400_BAD_REQUEST
+                {"detail": "Estado inválido"}, status=status.HTTP_400_BAD_REQUEST
             )
         obj.status = new
         obj.save(update_fields=["status"])
@@ -123,7 +123,7 @@ class PublicRequestCreateView(APIView):
         try:
             payload = json.loads(raw_payload)
         except json.JSONDecodeError:
-            return Response({"detail": "payload no es JSON valido"}, status=400)
+            return Response({"detail": "payload no es JSON válido"}, status=400)
 
         serializer = PublicRequestCreateSerializer(data=payload)
         serializer.is_valid(raise_exception=True)
@@ -131,7 +131,7 @@ class PublicRequestCreateView(APIView):
 
         images = request.FILES.getlist("images") or []
         if len(images) > 5:
-            return Response({"detail": "Maximo 5 fotos"}, status=400)
+            return Response({"detail": "Máximo 5 fotos"}, status=400)
 
         phone = normalize_phone(data["phone"])
         client, client_created = Client.objects.get_or_create(
@@ -245,7 +245,7 @@ class PublicDecisionView(APIView):
             if req.status != RequestStatus.QUOTED:
                 # Ya aceptada (con o sin cita) o vencida: no se deshace desde aqui.
                 return _conflict(
-                    "quote_closed", "Esta cotizacion ya no se puede rechazar. Escribele a tu manicuri."
+                    "quote_closed", "Esta cotización ya no se puede rechazar. Escríbele a tu manicuri."
                 )
             with transaction.atomic():
                 req.quote.rejected_at = timezone.now()
@@ -261,7 +261,7 @@ class PublicDecisionView(APIView):
                              "needsSchedule": appt is None})
         if req.status != RequestStatus.QUOTED:
             return Response(
-                {"detail": "Esta cotizacion ya no esta disponible. Escribele a tu manicuri.",
+                {"detail": "Esta cotización ya no está disponible. Escríbele a tu manicuri.",
                  "code": "quote_closed"},
                 status=status.HTTP_409_CONFLICT,
             )
@@ -279,9 +279,9 @@ class PublicDecisionView(APIView):
         coordinate = bool(data.get("coordinate"))
         if not coordinate:
             if not chosen:
-                return _conflict("needs_slot", "Elige el dia y la hora de tu cita.")
+                return _conflict("needs_slot", "Elige el día y la hora de tu cita.")
             if chosen <= timezone.now():
-                return _conflict("needs_slot", "La fecha que pediste ya paso. Elige otra hora.")
+                return _conflict("needs_slot", "La fecha que pediste ya pasó. Elige otra hora.")
         slot_ok = not coordinate
 
         appt = None
@@ -309,7 +309,7 @@ class PublicDecisionView(APIView):
                         currency=req.quote.currency,
                     )
         except ValidationError:
-            return _conflict("slot_taken", "Esa hora ya no esta libre. Elige otra.")
+            return _conflict("slot_taken", "Esa hora ya no está libre. Elige otra.")
 
         if appt:
             from apps.notifications.tasks import schedule_appointment_reminder
@@ -343,7 +343,7 @@ class PublicSlotsView(APIView):
         try:
             day = date_cls.fromisoformat(request.query_params.get("date", ""))
         except ValueError:
-            return Response({"detail": "Fecha invalida", "code": "invalid_date"}, status=400)
+            return Response({"detail": "Fecha inválida", "code": "invalid_date"}, status=400)
         duration = 60
         service_id = request.query_params.get("serviceId")
         if service_id and service_id.isdigit():
@@ -442,7 +442,7 @@ class PublicBirthdayView(APIView):
             # Ano bisiesto fijo: solo importan el dia y el mes.
             birthday = datetime.date(2000, int(request.data.get("month")), int(request.data.get("day")))
         except (TypeError, ValueError):
-            return Response({"detail": "Fecha no valida"}, status=400)
+            return Response({"detail": "Fecha no válida"}, status=400)
         client.birthday = birthday
         client.save(update_fields=["birthday"])
         return Response({"birthday": birthday.strftime("%m-%d")})
@@ -459,7 +459,7 @@ class PublicWaitlistView(APIView):
 
         _, known, _ = _resolve_public_client(request.data)
         if not known:
-            return Response({"detail": "Primero pide una cita desde este telefono"}, status=403)
+            return Response({"detail": "Primero pide una cita desde este teléfono"}, status=403)
         if request.data.get("join"):
             note = str(request.data.get("note") or "")[:160]
             WaitlistEntry.objects.update_or_create(client=known, defaults={"note": note})
@@ -649,7 +649,7 @@ class PublicAppointmentActionView(APIView):
                     client_confirmed_at=appt.client_confirmed_at
                 )
                 notify_staff(
-                    EventType.APPOINTMENT_CONFIRMED, f"{name} confirmo que va",
+                    EventType.APPOINTMENT_CONFIRMED, f"{name} confirmó que va",
                     f"Cita del {when_text(appt.start_at)}.", link, {"appointmentId": appt.id},
                 )
             return Response({"clientConfirmedAt": appt.client_confirmed_at})
@@ -658,7 +658,7 @@ class PublicAppointmentActionView(APIView):
             return Response(
                 {
                     "detail": f"Faltan menos de {tenant.cancel_hours} horas para tu cita. "
-                              "Escribele a tu manicuri para cambiarla.",
+                              "Escríbele a tu manicuri para cambiarla.",
                     "code": "too_late",
                 },
                 status=409,
@@ -672,8 +672,8 @@ class PublicAppointmentActionView(APIView):
                 offered_start_at=old, offered_at=timezone.now()
             )
             notify_staff(
-                EventType.APPOINTMENT_CANCELLED, f"{name} cancelo su cita",
-                f"Era el {when_text(old)}. La hora quedo libre.", link, {"appointmentId": appt.id},
+                EventType.APPOINTMENT_CANCELLED, f"{name} canceló su cita",
+                f"Era el {when_text(old)}. La hora quedó libre.", link, {"appointmentId": appt.id},
             )
             log_action(tenant=tenant, action="CLIENT_CANCEL", entity="Appointment", entity_id=appt.id)
             return Response({"status": AppointmentStatus.CANCELLED})
@@ -683,7 +683,7 @@ class PublicAppointmentActionView(APIView):
             s.is_valid(raise_exception=True)
             start = s.validated_data.get("slot")
             if not start or start <= timezone.now():
-                return Response({"detail": "Elige el dia y la hora.", "code": "needs_slot"}, status=409)
+                return Response({"detail": "Elige el día y la hora.", "code": "needs_slot"}, status=409)
             end = start + (appt.end_at - appt.start_at)
             old = appt.start_at
             try:
@@ -694,17 +694,17 @@ class PublicAppointmentActionView(APIView):
                     )
             except ValidationError:
                 return Response(
-                    {"detail": "Esa hora ya no esta libre. Elige otra.", "code": "slot_taken"},
+                    {"detail": "Esa hora ya no está libre. Elige otra.", "code": "slot_taken"},
                     status=409,
                 )
             WaitlistEntry.objects.exclude(client_id=appt.client_id).update(
                 offered_start_at=old, offered_at=timezone.now()
             )
             notify_staff(
-                EventType.APPOINTMENT_RESCHEDULED, f"{name} cambio su cita",
+                EventType.APPOINTMENT_RESCHEDULED, f"{name} cambió su cita",
                 f"Del {when_text(old)} al {when_text(start)}.", link, {"appointmentId": appt.id},
             )
             log_action(tenant=tenant, action="CLIENT_RESCHEDULE", entity="Appointment", entity_id=appt.id)
             return Response({"startAt": start, "endAt": end})
 
-        return Response({"detail": "Accion no valida"}, status=404)
+        return Response({"detail": "Acción no válida"}, status=404)

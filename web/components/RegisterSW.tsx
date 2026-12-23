@@ -93,8 +93,8 @@ export function RegisterSW() {
           <RefreshCw size={18} className={updating ? 'animate-spin' : ''} />
         </span>
         <div className="min-w-0 flex-1 text-sm">
-          <p className="font-semibold">Hay una version nueva</p>
-          <p className="text-fg-soft">Actualiza para tener las ultimas mejoras.</p>
+          <p className="font-semibold">Hay una versión nueva</p>
+          <p className="text-fg-soft">Actualiza para tener las últimas mejoras.</p>
         </div>
       </div>
       <div className="mt-3 flex justify-end gap-2">

@@ -72,7 +72,7 @@ export function SlotPicker({
 
   return (
     <div className="min-w-0 max-w-full">
-      <div className="flex gap-2 overflow-x-auto pb-2" role="radiogroup" aria-label="Dia">
+      <div className="flex gap-2 overflow-x-auto pb-2" role="radiogroup" aria-label="Día">
         {options.map((d) => {
           const key = dayKey(d);
           return (
@@ -93,7 +93,7 @@ export function SlotPicker({
         })}
       </div>
 
-      {!day && <p className="mt-1 text-xs text-fg-muted">Toca un dia para ver las horas libres.</p>}
+      {!day && <p className="mt-1 text-xs text-fg-muted">Toca un día para ver las horas libres.</p>}
       {day && loading && <p className="mt-2 text-sm text-fg-muted">Buscando horas libres...</p>}
 
       {day && !loading && manual && (
@@ -115,7 +115,7 @@ export function SlotPicker({
 
       {day && !loading && data && data.hasSchedule && (
         data.slots.length === 0 ? (
-          <p className="mt-2 text-sm text-fg-soft">Ese dia no quedan horas libres. Prueba con otro.</p>
+          <p className="mt-2 text-sm text-fg-soft">Ese día no quedan horas libres. Prueba con otro.</p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Hora">
             {data.slots.map((s) => {

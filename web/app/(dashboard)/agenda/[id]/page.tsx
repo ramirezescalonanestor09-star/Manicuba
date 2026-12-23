@@ -93,7 +93,7 @@ export default function AppointmentDetail() {
     fd.append('image', await shrinkImage(file, 2000));
     try {
       setData(await api<Appt>(`/appointments/${params.id}/photo`, { method: 'POST', body: fd }));
-      toast.success('Foto guardada: la clienta la vera en su diario');
+      toast.success('Foto guardada: la clienta la verá en su diario');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo subir la foto');
     } finally {
@@ -131,7 +131,7 @@ export default function AppointmentDetail() {
     load().catch(() => {});
   });
   const unsent = useOutbox(`appointment:${params.id}`);
-  const QUEUED_MSG = 'Sin conexion: quedo guardado en el telefono y se enviara solo.';
+  const QUEUED_MSG = 'Sin conexión: quedó guardado en el teléfono y se enviará solo.';
 
   async function setStatus(status: string) {
     try {
@@ -264,7 +264,7 @@ export default function AppointmentDetail() {
         <section className="card">
           <h2 className="font-semibold">Lista de espera: ofrece este hueco</h2>
           <p className="mt-1 text-sm text-fg-soft">
-            Ya lo ven en su app. Escribeles para que lo tomen antes.
+            Ya lo ven en su app. Escríbeles para que lo tomen antes.
           </p>
           <div className="mt-3 grid gap-2">
             {waitlist.map((w) => (
@@ -279,7 +279,7 @@ export default function AppointmentDetail() {
                   rel="noreferrer"
                   href={whatsappLink(
                     w.client.phoneE164,
-                    `Hola ${w.client.fullName.split(' ')[0]}! Se libero un hueco el ${fmtDateTime(data.startAt)} en ${loadSession()?.tenant.businessName ?? 'el salon'}. ¿Lo quieres?`,
+                    `¡Hola ${w.client.fullName.split(' ')[0]}! Se liberó un hueco el ${fmtDateTime(data.startAt)} en ${loadSession()?.tenant.businessName ?? 'el salón'}. ¿Lo quieres?`,
                   )}
                 >
                   WhatsApp
@@ -295,7 +295,7 @@ export default function AppointmentDetail() {
           <Camera size={16} className="text-primary" /> Foto del resultado
         </h2>
         <p className="mt-1 text-sm text-fg-soft">
-          La clienta la vera en su diario de unas dentro de tu app.
+          La clienta la verá en su diario de uñas dentro de tu app.
         </p>
         {data.resultPhoto && (
           <img
@@ -389,7 +389,7 @@ export default function AppointmentDetail() {
           </div>
           <div>
             <label className="label" htmlFor="paymentMethod">
-              Metodo
+              Método
             </label>
             <select
               id="paymentMethod"

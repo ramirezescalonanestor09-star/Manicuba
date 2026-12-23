@@ -20,7 +20,7 @@ interface Appt {
   clientConfirmedAt?: string | null;
 }
 
-const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
+const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const STATUS_CHIP: Record<string, string> = {
   PENDING: 'chip-warning',
   CONFIRMED: 'chip-primary',
@@ -163,7 +163,7 @@ export default function AgendaPage() {
       <div className="grid gap-2">
         {visible.length === 0 && (
           <p className="text-fg-muted">
-            {selectedDay ? 'Sin citas este dia.' : 'Sin citas en la semana.'}
+            {selectedDay ? 'Sin citas este día.' : 'Sin citas en la semana.'}
           </p>
         )}
         {visible.map((a) => (
@@ -181,7 +181,7 @@ export default function AgendaPage() {
               <span className="truncate text-fg-muted">
                 {a.service?.name ?? 'Servicio a medida'}
                 {a.clientConfirmedAt && a.status !== 'COMPLETED' && (
-                  <span className="ml-2 font-medium text-emerald-600 dark:text-emerald-400">· confirmo que va</span>
+                  <span className="ml-2 font-medium text-emerald-600 dark:text-emerald-400">· confirmó que va</span>
                 )}
               </span>
               {a.priceFinal != null && (

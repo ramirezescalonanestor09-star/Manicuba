@@ -43,7 +43,7 @@ export default function PlantillasPage() {
   }
 
   async function remove(id: string) {
-    if (!(await confirm('Eliminar esta plantilla?'))) return;
+    if (!(await confirm('¿Eliminar esta plantilla?'))) return;
     await api(`/quote-templates/${id}`, { method: 'DELETE' });
     toast.success('Plantilla eliminada');
     load();
@@ -52,15 +52,15 @@ export default function PlantillasPage() {
   return (
     <div className="space-y-4">
       {dialog}
-      <h1 className="text-2xl font-bold text-primary">Plantillas de cotizacion</h1>
+      <h1 className="text-2xl font-bold text-primary">Plantillas de cotización</h1>
       <p className="text-fg-soft">
-        Crea mensajes reutilizables para enviar cotizaciones rapido. Puedes usar texto libre.
+        Crea mensajes reutilizables para enviar cotizaciones rápido. Puedes usar texto libre.
       </p>
 
       <form onSubmit={save} className="card space-y-3">
         <input
           className="input"
-          placeholder="Nombre (ej: Diseno acrilico)"
+          placeholder="Nombre (ej: Diseño acrílico)"
           required
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}

@@ -11,7 +11,7 @@ class IsTenantUser(BasePermission):
     Rechazamos el acceso cross-tenant aunque el JWT sea valido.
     """
 
-    message = "No perteneces a este salon"
+    message = "No perteneces a este salón"
 
     def has_permission(self, request, view) -> bool:
         user = getattr(request, "user", None)

@@ -59,7 +59,7 @@ async function getRequest(token: string): Promise<PublicRequest | null> {
 
 const STATUS: Record<string, { label: string; chip: string }> = {
   NEW: { label: 'Recibida', chip: 'chip-primary' },
-  REVIEWING: { label: 'En revision', chip: 'chip-warning' },
+  REVIEWING: { label: 'En revisión', chip: 'chip-warning' },
   QUOTED: { label: 'Cotizada', chip: 'chip-primary' },
   ACCEPTED: { label: 'Aceptada', chip: 'chip-success' },
   REJECTED: { label: 'Rechazada', chip: 'chip' },
@@ -156,13 +156,13 @@ export default async function PublicRequestPage({
         {request.quote ? (
           <section className="card animate-fade-up overflow-hidden p-0">
             <div className="bg-gradient-to-br from-primary-soft to-accent-soft p-6">
-              <p className="text-xs uppercase tracking-wide text-fg-muted">Cotizacion</p>
+              <p className="text-xs uppercase tracking-wide text-fg-muted">Cotización</p>
               <p className="mt-1 font-display text-5xl font-bold tracking-tight">
                 {formatAmount(request.quote.amount, request.quote.currency)}
               </p>
               {request.quote.validUntil && (
                 <p className="mt-2 text-xs text-fg-muted">
-                  Valida hasta {fmtDate(request.quote.validUntil)}
+                  Válida hasta {fmtDate(request.quote.validUntil)}
                 </p>
               )}
             </div>
@@ -184,8 +184,8 @@ export default async function PublicRequestPage({
                   <CheckCircle2 size={20} className="shrink-0" />
                   <p className="text-sm">
                     {request.appointment
-                      ? `Aceptaste esta cotizacion. Tu cita: ${fmtDateTime(request.appointment.startAt)}`
-                      : 'Aceptaste esta cotizacion. La manicuri te escribira para cuadrar el dia y la hora.'}
+                      ? `Aceptaste esta cotización. Tu cita: ${fmtDateTime(request.appointment.startAt)}`
+                      : 'Aceptaste esta cotización. La manicuri te escribirá para cuadrar el día y la hora.'}
                   </p>
                 </div>
               )}
@@ -193,7 +193,7 @@ export default async function PublicRequestPage({
                 <div className="mt-5 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-800 dark:text-amber-200">
                   <Clock size={20} className="shrink-0" />
                   <p className="text-sm">
-                    Esta cotizacion vencio. Escribele a tu manicuri por el chat para que te la renueve.
+                    Esta cotización venció. Escríbele a tu manicuri por el chat para que te la renueve.
                   </p>
                 </div>
               )}
@@ -201,7 +201,7 @@ export default async function PublicRequestPage({
                 <div className="mt-5 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-800 dark:text-amber-200">
                   <XCircle size={20} className="shrink-0" />
                   <p className="text-sm">
-                    Rechazaste esta cotizacion. Puedes seguir conversando por chat.
+                    Rechazaste esta cotización. Puedes seguir conversando por chat.
                   </p>
                 </div>
               )}
@@ -212,9 +212,9 @@ export default async function PublicRequestPage({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary">
               <Clock size={20} className="animate-pulse" />
             </div>
-            <h2 className="mt-3 font-semibold">Esperando cotizacion</h2>
+            <h2 className="mt-3 font-semibold">Esperando cotización</h2>
             <p className="mt-1 text-sm text-fg-soft">
-              La manicuri esta revisando tu solicitud. Te llegara la cotizacion pronto.
+              La manicuri está revisando tu solicitud. Te llegará la cotización pronto.
             </p>
           </section>
         )}
@@ -222,7 +222,7 @@ export default async function PublicRequestPage({
         {request.thread && (
           <section className="card animate-fade-up">
             <h2 className="flex items-center gap-2 font-semibold">
-              <MessageSquare size={16} className="text-primary" /> Conversacion
+              <MessageSquare size={16} className="text-primary" /> Conversación
             </h2>
             <ClientChat threadToken={request.thread.publicToken} />
           </section>

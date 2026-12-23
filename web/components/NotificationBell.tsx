@@ -32,7 +32,7 @@ const GROUP_LABEL: Record<string, string> = {
   QUOTE_ACCEPTED: 'cotizaciones aceptadas',
   QUOTE_REJECTED: 'cotizaciones rechazadas',
   PAYMENT_RECORDED: 'cobros registrados',
-  UPCOMING_REMINDER_OPERATOR: 'citas proximas',
+  UPCOMING_REMINDER_OPERATOR: 'citas próximas',
 };
 const GROUP_LINK: Record<string, string> = {
   NEW_REQUEST: '/solicitudes',

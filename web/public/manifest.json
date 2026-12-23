@@ -1,7 +1,7 @@
 {
   "name": "Manicuba",
   "short_name": "Manicuba",
-  "description": "Plataforma para manicuris cubanas: agenda, clientas y disenos personalizados.",
+  "description": "Plataforma para manicuris cubanas: agenda, clientas y diseños personalizados.",
   "id": "/",
   "start_url": "/dashboard",
   "scope": "/",

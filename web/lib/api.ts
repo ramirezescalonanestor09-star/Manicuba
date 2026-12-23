@@ -142,7 +142,7 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
     } else if (isBrowser) {
       noteOffline(null);
     }
-    throw new ApiError(0, 'Sin conexion. Revisa la senal e intenta de nuevo.');
+    throw new ApiError(0, 'Sin conexión. Revisa la señal e intenta de nuevo.');
   }
   if (isBrowser) {
     noteOnline();
@@ -154,7 +154,7 @@ async function rawFetch<T>(path: string, opts: ApiOptions): Promise<T> {
   if (res.status === 401 && opts.auth !== false && !opts._retry) {
     const fresh = await refreshAccessToken();
     if (fresh) return rawFetch<T>(path, { ...opts, _retry: true });
-    if (!refreshRejected) throw new ApiError(0, 'Sin conexion. Intentalo de nuevo en un momento.');
+    if (!refreshRejected) throw new ApiError(0, 'Sin conexión. Inténtalo de nuevo en un momento.');
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(ACCESS);
       window.localStorage.removeItem(REFRESH);

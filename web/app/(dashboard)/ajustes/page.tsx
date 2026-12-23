@@ -107,7 +107,7 @@ export default function AjustesPage() {
           />
         </div>
         <div className="sm:col-span-2">
-          <label className="label">Bio (visible en tu pagina publica)</label>
+          <label className="label">Bio (visible en tu página pública)</label>
           <textarea
             className="input min-h-[80px]"
             value={tenant.bio ?? ''}
@@ -142,7 +142,7 @@ export default function AjustesPage() {
             })}
           </div>
           <p className="mt-1 text-xs text-fg-muted">
-            Es el color del icono y de la pagina que ven tus clientas al guardar tu app.
+            Es el color del icono y de la página que ven tus clientas al guardar tu app.
           </p>
         </div>
         <div>
@@ -162,7 +162,7 @@ export default function AjustesPage() {
           <input className="input" value={tenant.slug} disabled />
         </div>
         <div>
-          <label className="label">Fidelizacion: cada N citas</label>
+          <label className="label">Fidelización: cada N citas</label>
           <input
             className="input"
             type="number"
@@ -183,7 +183,7 @@ export default function AjustesPage() {
           />
         </div>
         <div>
-          <label className="label">Retoque: avisar a los N dias</label>
+          <label className="label">Retoque: avisar a los N días</label>
           <input
             className="input"
             type="number"
@@ -194,7 +194,7 @@ export default function AjustesPage() {
           />
         </div>
         <div>
-          <label className="label">Descuento de cumpleanos (%)</label>
+          <label className="label">Descuento de cumpleaños (%)</label>
           <input
             className="input"
             type="number"
@@ -257,13 +257,13 @@ export default function AjustesPage() {
             <span className="block text-sm text-fg-soft">
               Si la clienta pide un servicio que tiene precio en {tenant.defaultCurrency} y no manda
               fotos, recibe el precio al momento y puede reservar su hora. Lo que lleva fotos o
-              diseno a medida te sigue llegando para que lo valores tu.
+              diseño a medida te sigue llegando para que lo valores tú.
             </span>
           </span>
         </label>
         <div>
           <label className="label" htmlFor="cancelHours">
-            Aviso minimo para que la clienta cancele o cambie su cita (horas)
+            Aviso mínimo para que la clienta cancele o cambie su cita (horas)
           </label>
           <input
             id="cancelHours"
@@ -283,14 +283,14 @@ export default function AjustesPage() {
       <section className="card space-y-3">
         <h2 className="text-lg font-semibold">Preguntas frecuentes</h2>
         <p className="text-sm text-fg-soft">
-          Lo que siempre te preguntan (direccion, formas de pago, cuanto dura...). Tus clientas lo
+          Lo que siempre te preguntan (dirección, formas de pago, cuánto dura...). Tus clientas lo
           ven en tu app y no tienes que responderlo cada vez.
         </p>
         {(tenant.faqs ?? []).map((f, i) => (
           <div key={i} className="grid gap-2 rounded-2xl border border-border p-3">
             <input
               className="input"
-              placeholder="Pregunta. Ej: ¿Donde estas?"
+              placeholder="Pregunta. Ej: ¿Dónde estás?"
               aria-label={`Pregunta ${i + 1}`}
               maxLength={120}
               value={f.q}
@@ -334,8 +334,8 @@ export default function AjustesPage() {
 
       <section className="card flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Cartel con codigo QR</h2>
-          <p className="text-sm text-fg-soft">Para imprimir y pegar en tu salon o compartir como imagen.</p>
+          <h2 className="text-lg font-semibold">Cartel con código QR</h2>
+          <p className="text-sm text-fg-soft">Para imprimir y pegar en tu salón o compartir como imagen.</p>
         </div>
         <Link href="/cartel" className="btn-ghost shrink-0">Ver cartel</Link>
       </section>
@@ -352,7 +352,7 @@ function SubscriptionCard({ sub, salon }: { sub: Tenant['subscription']; salon: 
   const toast = useToast();
   if (!sub) return null;
   const link = sub.referralCode ? `${window.location.origin}/registro?ref=${sub.referralCode}` : '';
-  const message = `Uso Manicuba para llevar mis citas y clientas de ${salon}. Pruebala un mes gratis: ${link}`;
+  const message = `Uso Manicuba para llevar mis citas y clientas de ${salon}. Pruébala un mes gratis: ${link}`;
   const until = sub.paidUntil
     ? new Date(sub.paidUntil).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
@@ -371,24 +371,24 @@ function SubscriptionCard({ sub, salon }: { sub: Tenant['subscription']; salon: 
   return (
     <section className="card mt-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Tu suscripcion</h2>
+        <h2 className="text-lg font-semibold">Tu suscripción</h2>
         <span className={sub.status === 'expired' ? 'chip border-red-500/40 text-red-600' : 'chip-primary'}>
           {label}
         </span>
       </div>
       <p className="text-sm text-fg-soft">
         {sub.status === 'expired'
-          ? `Vencio${until ? ` el ${until}` : ''}. Escribenos para renovarla.`
-          : `Te quedan ${sub.daysLeft} dias, hasta el ${until}.`}
+          ? `Venció${until ? ` el ${until}` : ''}. Escríbenos para renovarla.`
+          : `Te quedan ${sub.daysLeft} días, hasta el ${until}.`}
         {sub.priceUsd ? ` Precio: ${sub.priceUsd} USD al mes.` : ''}
       </p>
       {link && (
         <div className="rounded-2xl bg-primary-soft/60 p-4">
           <p className="font-semibold">Invita a otra manicuri y gana un mes gratis</p>
           <p className="mt-1 text-sm text-fg-soft">
-            Ella empieza con su mes de prueba. Cuando haga su primer pago, tu ganas {sub.bonusDays}{' '}
-            dias. Has invitado a {sub.invited}
-            {sub.rewarded > 0 ? ` y ya ganaste ${sub.rewarded * sub.bonusDays} dias` : ''}.
+            Ella empieza con su mes de prueba. Cuando haga su primer pago, tú ganas {sub.bonusDays}{' '}
+            días. Has invitado a {sub.invited}
+            {sub.rewarded > 0 ? ` y ya ganaste ${sub.rewarded * sub.bonusDays} días` : ''}.
           </p>
           <p className="mt-3 break-all rounded-xl bg-surface px-3 py-2 text-xs text-fg-soft">{link}</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -432,7 +432,7 @@ function BackupCard() {
       <h2 className="text-lg font-semibold text-primary">Respaldo</h2>
       <p className="mt-2 text-sm text-fg-soft">
         Descarga un JSON con todos tus datos (clientas, servicios, citas, gastos, plantillas,
-        galeria). Util para guardar copia local.
+        galería). Útil para guardar copia local.
       </p>
       <button onClick={download} className="btn-primary mt-3">
         Descargar respaldo
@@ -454,11 +454,11 @@ const CHANNEL_LABELS: Record<string, string> = { INAPP: 'App', EMAIL: 'Correo', 
 const EVENT_LABELS: Record<string, string> = {
   NEW_REQUEST: 'Nueva solicitud entrante',
   NEW_MESSAGE: 'Nuevo mensaje de clienta',
-  QUOTE_ACCEPTED: 'Cotizacion aceptada',
-  QUOTE_REJECTED: 'Cotizacion rechazada',
+  QUOTE_ACCEPTED: 'Cotización aceptada',
+  QUOTE_REJECTED: 'Cotización rechazada',
   PAYMENT_RECORDED: 'Pago registrado',
   UPCOMING_REMINDER_OPERATOR: 'Recordatorio de cita (operadora)',
-  QUOTE_RECEIVED: 'A la clienta: cotizacion recibida',
+  QUOTE_RECEIVED: 'A la clienta: cotización recibida',
   APPOINTMENT_CONFIRMED: 'A la clienta: cita confirmada',
   APPOINTMENT_CANCELLED: 'A la clienta: cita cancelada',
   APPOINTMENT_RESCHEDULED: 'A la clienta: cita reagendada',
@@ -522,8 +522,8 @@ function NotificationsSection() {
     <section id="notificaciones" className="card">
       <h2 className="text-lg font-semibold">Notificaciones</h2>
       <p className="mt-1 text-sm text-fg-soft">
-        Elige por donde recibir avisos. El push funciona en Chrome, Firefox y Safari 16.4+
-        (iPhone con la app anadida a la pantalla de inicio).
+        Elige por dónde recibir avisos. El push funciona en Chrome, Firefox y Safari 16.4+
+        (iPhone con la app añadida a la pantalla de inicio).
       </p>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-2 p-4">
@@ -597,8 +597,8 @@ interface CareTip {
 
 const SUGGESTED_TIPS = [
   { title: 'Las primeras 24 horas', body: 'Evita el agua muy caliente y usa guantes para limpiar o fregar.' },
-  { title: 'Hidrata tus cuticulas', body: 'Un poco de aceite cada noche hace que el trabajo dure mas y se vea mejor.' },
-  { title: 'No las uses de herramienta', body: 'Abrir latas o raspar con las unas las levanta. Usa la yema de los dedos.' },
+  { title: 'Hidrata tus cutículas', body: 'Un poco de aceite cada noche hace que el trabajo dure más y se vea mejor.' },
+  { title: 'No las uses de herramienta', body: 'Abrir latas o raspar con las uñas las levanta. Usa la yema de los dedos.' },
 ];
 
 function CareTipsSection() {
@@ -626,7 +626,7 @@ function CareTipsSection() {
     <section className="card space-y-3">
       <h2 className="text-lg font-semibold">Consejos de cuidado</h2>
       <p className="text-sm text-fg-soft">
-        Tus clientas los ven en tu app. Ayudan a que el trabajo les dure mas.
+        Tus clientas los ven en tu app. Ayudan a que el trabajo les dure más.
       </p>
       {tips.map((t) => (
         <div key={t.id} className="flex items-start justify-between gap-3 rounded-2xl bg-surface-2 p-3">
@@ -660,7 +660,7 @@ function CareTipsSection() {
         <input
           id="tip-title"
           className="input"
-          placeholder="Titulo (ej. Despues del gel)"
+          placeholder="Título (ej. Después del gel)"
           maxLength={80}
           required
           value={form.title}

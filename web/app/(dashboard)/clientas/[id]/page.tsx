@@ -104,7 +104,7 @@ export default function ClientaDetail() {
   const waNumber = client.phoneE164.replace(/\D/g, '');
   const session = loadSession();
   const personalLink = `${siteUrl()}/m/${session?.tenant.slug}/mis-citas#k=${data.accessToken}`;
-  const linkMessage = `Hola ${client.fullName.split(' ')[0]}! Este es tu enlace personal de ${session?.tenant.businessName}. Abrelo y guardalo en tu telefono para ver tus citas y tus puntos:\n${personalLink}`;
+  const linkMessage = `¡Hola ${client.fullName.split(' ')[0]}! Este es tu enlace personal de ${session?.tenant.businessName}. Ábrelo y guárdalo en tu teléfono para ver tus citas y tus puntos:\n${personalLink}`;
 
   async function copyLink() {
     try {
@@ -148,9 +148,9 @@ export default function ClientaDetail() {
               })}
             </span>
           )}
-          {data.referredBy && <span className="chip">La invito {data.referredBy}</span>}
+          {data.referredBy && <span className="chip">La invitó {data.referredBy}</span>}
           {data.referredCount > 0 && (
-            <span className="chip-success">Invito a {data.referredCount}</span>
+            <span className="chip-success">Invitó a {data.referredCount}</span>
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -181,7 +181,7 @@ export default function ClientaDetail() {
           <KeyRound size={16} className="text-primary" /> Enlace personal de la clienta
         </h2>
         <p className="text-sm text-fg-soft">
-          Con este enlace ve sus citas, cotizaciones y puntos en tu app, sin contrasena. Enviaselo
+          Con este enlace ve sus citas, cotizaciones y puntos en tu app, sin contraseña. Envíaselo
           solo a ella.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -217,9 +217,9 @@ export default function ClientaDetail() {
           <p className="mt-1 text-2xl font-bold">{stats.completedAppointments}</p>
         </div>
         <div className="card">
-          <p className="text-xs uppercase text-fg-muted">Ultima visita</p>
+          <p className="text-xs uppercase text-fg-muted">Última visita</p>
           <p className="mt-1 text-sm font-semibold">
-            {stats.lastVisit ? fmtDate(stats.lastVisit) : 'Aun no'}
+            {stats.lastVisit ? fmtDate(stats.lastVisit) : 'Aún no'}
           </p>
         </div>
         <div className="card">
@@ -252,7 +252,7 @@ export default function ClientaDetail() {
       <section>
         <h2 className="font-display text-lg font-semibold">Citas</h2>
         <div className="mt-2 grid gap-2">
-          {appointments.length === 0 && <p className="text-fg-muted">Todavia no tiene citas.</p>}
+          {appointments.length === 0 && <p className="text-fg-muted">Todavía no tiene citas.</p>}
           {appointments.map((a) => (
             <Link key={a.id} href={`/agenda/${a.id}`} className="card card-hover">
               <div className="flex items-center justify-between gap-2">

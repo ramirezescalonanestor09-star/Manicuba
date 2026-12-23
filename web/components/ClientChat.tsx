@@ -94,7 +94,7 @@ export function ClientChat({ threadToken }: { threadToken: string }) {
         className="flex max-h-72 flex-col gap-2 overflow-y-auto rounded-xl bg-surface-2 p-3"
       >
         {thread?.messages.length === 0 && (
-          <p className="text-sm text-fg-muted">Inicia la conversacion.</p>
+          <p className="text-sm text-fg-muted">Inicia la conversación.</p>
         )}
         {thread?.messages.map((m) => (
           <div

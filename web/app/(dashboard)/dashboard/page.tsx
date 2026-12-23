@@ -87,7 +87,7 @@ function AvailableNowCard() {
             Disponible ahora
           </h2>
           <p className="mt-1 text-sm text-fg-soft">
-            Activalo cuando tengas hueco hoy. Aparecera en tu pagina publica.
+            Actívalo cuando tengas hueco hoy. Aparecerá en tu página pública.
           </p>
         </div>
       </div>
@@ -114,7 +114,7 @@ function AvailableNowCard() {
               4 horas
             </button>
             <button onClick={() => activate(8)} className="btn-ghost text-sm">
-              Hasta el final del dia
+              Hasta el final del día
             </button>
           </div>
         </div>
@@ -159,12 +159,12 @@ export default function DashboardHome() {
         <h1 className="font-display text-3xl font-bold tracking-tight">
           Hola, {session?.user.name.split(' ')[0]}
         </h1>
-        <p className="mt-1 text-fg-soft">Esto es lo que pasa hoy en tu salon.</p>
+        <p className="mt-1 text-fg-soft">Esto es lo que pasa hoy en tu salón.</p>
       </div>
 
       <section className="card overflow-hidden p-0">
         <div className="bg-gradient-to-br from-primary-soft to-accent-soft p-5">
-          <p className="text-xs uppercase tracking-wide text-fg-muted">Tu enlace publico</p>
+          <p className="text-xs uppercase tracking-wide text-fg-muted">Tu enlace público</p>
           <p className="mt-1 font-display text-xl font-bold">Comparte y deja que las clientas pidan</p>
         </div>
         <div className="p-5">
@@ -206,7 +206,7 @@ export default function DashboardHome() {
           />
           <StatCard
             icon={<CalendarCheck size={18} />}
-            label="Citas (7 dias)"
+            label="Citas (7 días)"
             value={stats.upcomingAppointments}
             tone="accent"
           />
@@ -221,14 +221,14 @@ export default function DashboardHome() {
 
       <section>
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold">Ultimas solicitudes</h2>
+          <h2 className="font-display text-xl font-bold">Últimas solicitudes</h2>
           <Link href="/solicitudes" className="text-sm text-primary">
             Ver todas →
           </Link>
         </div>
         <div className="mt-3 space-y-2">
           {requests.length === 0 && (
-            <p className="text-sm text-fg-muted">Aun no hay solicitudes.</p>
+            <p className="text-sm text-fg-muted">Aún no hay solicitudes.</p>
           )}
           {requests.map((r) => (
             <Link
@@ -248,14 +248,14 @@ export default function DashboardHome() {
 
       <section>
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold">Proximas citas</h2>
+          <h2 className="font-display text-xl font-bold">Próximas citas</h2>
           <Link href="/agenda" className="text-sm text-primary">
             Ir a agenda →
           </Link>
         </div>
         <div className="mt-3 space-y-2">
           {appts.length === 0 && (
-            <p className="text-sm text-fg-muted">Sin citas en los proximos 7 dias.</p>
+            <p className="text-sm text-fg-muted">Sin citas en los próximos 7 días.</p>
           )}
           {appts.map((a) => (
             <div key={a.id} className="card flex items-center justify-between gap-3">

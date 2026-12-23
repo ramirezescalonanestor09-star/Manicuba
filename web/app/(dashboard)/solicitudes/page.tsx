@@ -53,7 +53,7 @@ export default function SolicitudesList() {
           <option value="">Todas</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {statusLabel(s)}
             </option>
           ))}
         </select>
@@ -63,8 +63,8 @@ export default function SolicitudesList() {
         {items === null && <CardSkeleton rows={4} />}
         {items && items.length === 0 && (
           <EmptyState
-            title="Aun no hay solicitudes"
-            description="Comparte tu enlace publico para que tus clientas pidan cotizaciones."
+            title="Aún no hay solicitudes"
+            description="Comparte tu enlace público para que tus clientas pidan cotizaciones."
           />
         )}
         {items?.map((r) => (

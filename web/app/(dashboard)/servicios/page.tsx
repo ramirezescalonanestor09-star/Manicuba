@@ -78,7 +78,7 @@ export default function ServiciosPage() {
           />
           <textarea
             className="input sm:col-span-2"
-            placeholder="Descripcion"
+            placeholder="Descripción"
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
@@ -86,7 +86,7 @@ export default function ServiciosPage() {
             className="input"
             type="number"
             min="5"
-            placeholder="Duracion (min)"
+            placeholder="Duración (min)"
             value={form.durationMin}
             onChange={(e) => setForm({ ...form, durationMin: Number(e.target.value) })}
           />

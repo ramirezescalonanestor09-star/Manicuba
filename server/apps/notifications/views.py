@@ -90,7 +90,7 @@ class PreferencesView(APIView):
     def patch(self, request):
         ev = request.data.get("eventType")
         if ev not in dict(EventType.choices):
-            return Response({"detail": "eventType invalido"}, status=400)
+            return Response({"detail": "eventType inválido"}, status=400)
         pref, _ = NotificationPreference.objects.update_or_create(
             user=request.user,
             event_type=ev,

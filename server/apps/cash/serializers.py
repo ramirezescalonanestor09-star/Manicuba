@@ -11,5 +11,5 @@ class ExpenseSerializer(serializers.ModelSerializer):
 
     def validate_currency(self, value):
         if value not in Currency.values:
-            raise serializers.ValidationError("Moneda invalida")
+            raise serializers.ValidationError("Moneda inválida")
         return value

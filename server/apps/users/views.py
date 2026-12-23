@@ -49,22 +49,22 @@ def _starter_schedule(tenant) -> None:
 
 
 STARTER_SERVICES = [
-    ("Manicure clasico", "Limado, cuticula y esmalte tradicional.", 45),
+    ("Manicure clásico", "Limado, cutícula y esmalte tradicional.", 45),
     ("Esmaltado en gel", "Esmalte semipermanente que dura hasta tres semanas.", 60),
-    ("Unas acrilicas", "Extension en acrilico con la forma y el largo que elijas.", 120),
-    ("Retoque o relleno", "Mantenimiento de unas ya puestas.", 75),
+    ("Uñas acrílicas", "Extensión en acrílico con la forma y el largo que elijas.", 120),
+    ("Retoque o relleno", "Mantenimiento de uñas ya puestas.", 75),
     ("Pedicure", "Cuidado completo de pies con esmaltado.", 60),
 ]
 STARTER_TEMPLATES = [
     ("Precio final", "Este es el precio final por lo que me pides. Si te parece bien, "
-                     "acepta aqui mismo y elige tu hora."),
-    ("Necesito mas detalles", "Para darte un precio exacto necesito saber el largo y si quieres "
-                              "decoracion en todas las unas. ¿Me cuentas por el chat?"),
+                     "acepta aquí mismo y elige tu hora."),
+    ("Necesito más detalles", "Para darte un precio exacto necesito saber el largo y si quieres "
+                              "decoración en todas las uñas. ¿Me cuentas por el chat?"),
 ]
 STARTER_TIPS = [
     ("Las primeras 24 horas", "Evita agua muy caliente y productos de limpieza sin guantes."),
-    ("Hidrata tus cuticulas", "Un poco de aceite cada noche hace que el trabajo dure mas."),
-    ("No las arranques", "Si una una se levanta, escribeme: la reparo sin danar tu una natural."),
+    ("Hidrata tus cutículas", "Un poco de aceite cada noche hace que el trabajo dure más."),
+    ("No las arranques", "Si una uña se levanta, escríbeme: la reparo sin dañar tu uña natural."),
 ]
 
 
@@ -197,8 +197,8 @@ class ForgotPasswordView(APIView):
             user.save(update_fields=["password_reset_token_hash", "password_reset_expires_at"])
             link = f"{settings.WEB_PUBLIC_URL}/reset-password?token={raw}"
             send_mail(
-                "Restablecer contrasena - Manicuba",
-                f"Para restablecer tu contrasena, abre este enlace (vence en 1h):\n\n{link}",
+                "Restablecer contraseña - Manicuba",
+                f"Para restablecer tu contraseña, abre este enlace (vence en 1h):\n\n{link}",
                 settings.DEFAULT_FROM_EMAIL,
                 [user.email],
                 fail_silently=True,
@@ -226,7 +226,7 @@ class ResetPasswordView(APIView):
         user = User.objects.filter(password_reset_token_hash=token_hash).first()
         if not user or not user.password_reset_expires_at or user.password_reset_expires_at < timezone.now():
             return Response(
-                {"detail": "Token invalido o vencido", "code": "invalid_token"},
+                {"detail": "Token inválido o vencido", "code": "invalid_token"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         with transaction.atomic():

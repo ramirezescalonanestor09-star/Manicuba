@@ -40,7 +40,7 @@ export default function CartelPage() {
         </div>
       </div>
       <p className="no-print text-sm text-fg-soft">
-        Pegalo en tu salon o mandalo por WhatsApp. Al escanearlo, la clienta abre tu app y pide
+        Pégalo en tu salón o mándalo por WhatsApp. Al escanearlo, la clienta abre tu app y pide
         su cita.
       </p>
 
@@ -52,11 +52,11 @@ export default function CartelPage() {
         <div
           className="mx-auto mt-6 w-64 max-w-full [&>svg]:h-auto [&>svg]:w-full"
           role="img"
-          aria-label="Codigo QR de la app del salon"
+          aria-label="Código QR de la app del salón"
           dangerouslySetInnerHTML={{ __html: svg }}
         />
         <ol className="mx-auto mt-6 max-w-xs space-y-1 text-left text-sm text-neutral-700">
-          <li>1. Abre la camara de tu telefono y apunta al codigo.</li>
+          <li>1. Abre la cámara de tu teléfono y apunta al código.</li>
           <li>2. Elige el servicio y la hora que te conviene.</li>
           <li>3. Recibe tu precio y confirma tu cita.</li>
         </ol>

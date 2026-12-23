@@ -71,7 +71,7 @@ def send_appointment_reminder(appointment_id: int, schema_name: str) -> None:
             notify(
                 event_type=EventType.UPCOMING_REMINDER_OPERATOR,
                 recipient_user=user,
-                title="Cita manana",
+                title="Cita mañana",
                 body=f"{appt.client.full_name} · {when}{service}",
                 link=f"{settings.WEB_PUBLIC_URL}/agenda/{appt.id}",
                 data={"appointmentId": appt.id},

@@ -86,7 +86,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (
       unsent > 0 &&
       !window.confirm(
-        `Tienes ${unsent} cambio(s) guardados en el telefono que aun no se enviaron. Si sales ahora se pierden. ¿Salir de todos modos?`,
+        `Tienes ${unsent} cambio(s) guardados en el teléfono que aún no se enviaron. Si sales ahora se pierden. ¿Salir de todos modos?`,
       )
     ) {
       return;
@@ -197,7 +197,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             }
           >
             <Menu size={20} />
-            Mas
+            Más
           </button>
         </div>
       </nav>

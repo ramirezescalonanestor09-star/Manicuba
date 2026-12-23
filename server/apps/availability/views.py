@@ -24,7 +24,7 @@ class WindowViewSet(viewsets.ModelViewSet):
         for w in s.validated_data:
             if w["end_time"] <= w["start_time"]:
                 return Response(
-                    {"detail": "La hora de cierre debe ser despues de la de apertura."}, status=400
+                    {"detail": "La hora de cierre debe ser después de la de apertura."}, status=400
                 )
         with transaction.atomic():
             AvailabilityWindow.objects.all().delete()

@@ -28,13 +28,13 @@ class Command(BaseCommand):
             tenant = Tenant.objects.create(
                 schema_name=slug,
                 slug=slug,
-                business_name="Salon Demo",
-                owner_name="Yamila Perez",
+                business_name="Salón Demo",
+                owner_name="Yamila Pérez",
                 phone_e164="+5355551234",
                 email="demo@manicuba.app",
                 default_currency="CUP",
                 timezone="America/Havana",
-                bio="Manicuri profesional con 5 anos de experiencia.",
+                bio="Manicuri profesional con 5 años de experiencia.",
             )
             host = settings.WEB_PUBLIC_URL.split("://")[-1].split(":")[0]
             if host.startswith("lvh.me"):
@@ -44,7 +44,7 @@ class Command(BaseCommand):
             user = User.objects.create_user(
                 email="demo@manicuba.app",
                 password="manicuba123",
-                name="Yamila Perez",
+                name="Yamila Pérez",
                 phone_e164="+5355551234",
                 role="OWNER",
                 tenant=tenant,
@@ -52,12 +52,12 @@ class Command(BaseCommand):
 
         # Datos especificos del tenant (en su schema).
         with schema_context(slug):
-            Service.objects.create(name="Manicure clasico", duration_min=45,
+            Service.objects.create(name="Manicure clásico", duration_min=45,
                                    price_cup=1500, price_mlc=8, price_usd=10)
-            Service.objects.create(name="Diseno personalizado", duration_min=90,
+            Service.objects.create(name="Diseño personalizado", duration_min=90,
                                    price_cup=3500, price_mlc=18, price_usd=22,
-                                   description="Trae tu inspiracion y la hacemos realidad.")
-            Service.objects.create(name="Acrilicas + arte", duration_min=150,
+                                   description="Trae tu inspiración y la hacemos realidad.")
+            Service.objects.create(name="Acrílicas + arte", duration_min=150,
                                    price_cup=6000, price_mlc=30, price_usd=35)
             for dow in range(1, 6):
                 AvailabilityWindow.objects.create(
@@ -67,7 +67,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             f"Tenant creado: {slug}\n"
-            f"  URL publica: {settings.WEB_PUBLIC_URL.replace('lvh.me', slug + '.lvh.me')}\n"
+            f"  URL pública: {settings.WEB_PUBLIC_URL.replace('lvh.me', slug + '.lvh.me')}\n"
             f"  Login dashboard: demo@manicuba.app / manicuba123\n"
             f"  User id: {user.id}"
         ))

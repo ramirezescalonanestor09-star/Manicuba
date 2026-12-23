@@ -117,7 +117,7 @@ function NuevaCitaForm() {
         })}`,
       });
       if (res.queued) {
-        toast.show('Sin conexion: la cita quedo guardada en el telefono y se enviara sola.');
+        toast.show('Sin conexión: la cita quedó guardada en el teléfono y se enviará sola.');
         router.push('/agenda');
         return;
       }
@@ -161,7 +161,7 @@ function NuevaCitaForm() {
           <p className="mt-1 text-xs text-fg-muted">
             ¿No aparece?{' '}
             <Link href="/clientas" className="text-primary">
-              Creala en Clientas
+              Créala en Clientas
             </Link>
           </p>
         </div>
@@ -214,7 +214,7 @@ function NuevaCitaForm() {
 
         <div>
           <label className="label" htmlFor="durationMin">
-            Duracion (minutos)
+            Duración (minutos)
           </label>
           <input
             id="durationMin"

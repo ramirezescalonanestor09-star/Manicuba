@@ -59,7 +59,7 @@ export default async function PublicTenantPage({
             className="btn-primary mt-7 text-base"
             href={`/m/${tenant.slug}/agendar`}
           >
-            Pedir cotizacion
+            Pedir cotización
             <Sparkles size={16} />
           </Link>
 
@@ -71,7 +71,7 @@ export default async function PublicTenantPage({
             <Dices size={22} />
           </span>
           <span className="min-w-0">
-            <span className="block font-semibold">No sabes que hacerte?</span>
+            <span className="block font-semibold">¿No sabes qué hacerte?</span>
             <span className="block text-sm text-fg-soft">Juega con colores y estilos, y mira ideas al azar.</span>
           </span>
         </Link>
@@ -115,9 +115,9 @@ export default async function PublicTenantPage({
 
         {tenant.galleryItems.length > 0 && (
           <section className="mt-14">
-            <h2 className="font-display text-2xl font-bold tracking-tight">Galeria</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight">Galería</h2>
             <p className="mt-1 text-sm text-fg-soft">
-              Toca el corazon para guardar tus favoritos, o pide el que te guste.
+              Toca el corazón para guardar tus favoritos, o pide el que te guste.
             </p>
             <div className="mt-4">
               <SalonGallery slug={tenant.slug} items={tenant.galleryItems} />
@@ -161,7 +161,7 @@ export default async function PublicTenantPage({
             className="btn-primary w-full justify-center"
             href={`/m/${tenant.slug}/agendar`}
           >
-            Pedir mi cotizacion ahora
+            Pedir mi cotización ahora
           </Link>
         </section>
       </main>

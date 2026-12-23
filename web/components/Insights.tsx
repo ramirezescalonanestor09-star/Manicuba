@@ -19,7 +19,7 @@ interface Data {
   byWeekday: number[]; // 0 = domingo
 }
 
-const DAY = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
+const DAY = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 /** Como va el negocio en los ultimos 30 dias: de donde sale el dinero y que se pierde. */
@@ -33,7 +33,7 @@ export function Insights() {
   const maxDay = Math.max(1, ...d.byWeekday);
   const maxIncome = Math.max(1, ...d.topServices.map((s) => s.income));
   const tiles: Array<[string, string, string]> = [
-    ['Solicitudes', String(d.requests), d.acceptRate != null ? `${d.acceptRate}% de las respondidas acepta` : 'aun sin respuestas'],
+    ['Solicitudes', String(d.requests), d.acceptRate != null ? `${d.acceptRate}% de las respondidas acepta` : 'aún sin respuestas'],
     ['Citas hechas', String(d.completed), `${d.clients} clientas, ${d.returning} repitieron`],
     ['No vinieron', String(d.noShow), d.noShowRate != null ? `${d.noShowRate}% de las citas` : ''],
     ['Canceladas', String(d.cancelled), ''],
@@ -42,8 +42,8 @@ export function Insights() {
   return (
     <section className="card space-y-5">
       <div>
-        <h2 className="text-lg font-semibold">Como va tu negocio</h2>
-        <p className="text-sm text-fg-soft">Ultimos {d.days} dias.</p>
+        <h2 className="text-lg font-semibold">Cómo va tu negocio</h2>
+        <p className="text-sm text-fg-soft">Últimos {d.days} días.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, value, note]) => (
@@ -57,7 +57,7 @@ export function Insights() {
 
       {d.topServices.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold">Lo que mas te deja</h3>
+          <h3 className="text-sm font-semibold">Lo que más te deja</h3>
           <ul className="mt-2 space-y-2">
             {d.topServices.map((s) => (
               <li key={s.name + s.currency}>
@@ -78,7 +78,7 @@ export function Insights() {
 
       {d.completed > 0 && (
         <div>
-          <h3 className="text-sm font-semibold">Tus dias mas llenos</h3>
+          <h3 className="text-sm font-semibold">Tus días más llenos</h3>
           <div className="mt-2 grid grid-cols-7 items-end gap-2" style={{ height: 96 }}>
             {ORDER.map((i) => (
               <div key={i} className="flex h-full flex-col items-center justify-end gap-1">

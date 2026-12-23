@@ -7,7 +7,7 @@ from apps.tenants.models import Tenant
 
 
 class Command(BaseCommand):
-    help = "Extiende la suscripcion de un salon y premia a quien lo invito en su primer pago."
+    help = "Extiende la suscripción de un salón y premia a quien lo invitó en su primer pago."
 
     def add_arguments(self, parser):
         parser.add_argument("slug")
@@ -15,14 +15,14 @@ class Command(BaseCommand):
 
     def handle(self, *args, slug: str, months: int, **options):
         if months < 1:
-            raise CommandError("--months debe ser 1 o mas")
+            raise CommandError("--months debe ser 1 o más")
         tenant = Tenant.objects.filter(slug=slug).first()
         if tenant is None:
-            raise CommandError(f"No existe el salon '{slug}'")
+            raise CommandError(f"No existe el salón '{slug}'")
         rewarded = tenant.record_payment(months)
         self.stdout.write(f"{tenant.business_name}: pagado hasta {tenant.paid_until:%Y-%m-%d}")
         if rewarded:
             self.stdout.write(
-                f"Premio por invitacion: {rewarded.business_name} gana un mes, "
+                f"Premio por invitación: {rewarded.business_name} gana un mes, "
                 f"hasta {rewarded.paid_until:%Y-%m-%d}"
             )

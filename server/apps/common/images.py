@@ -35,7 +35,7 @@ class ProcessedImage:
 
 def process_upload(raw: bytes, filename_hint: str = "") -> ProcessedImage:
     if len(raw) > MAX_BYTES:
-        raise ValidationError({"detail": "La foto pesa demasiado (maximo 12 MB)."})
+        raise ValidationError({"detail": "La foto pesa demasiado (máximo 12 MB)."})
     try:
         with Image.open(BytesIO(raw)) as img:
             img = ImageOps.exif_transpose(img)
@@ -44,7 +44,7 @@ def process_upload(raw: bytes, filename_hint: str = "") -> ProcessedImage:
             img.convert("RGB").save(buf, format="WEBP", quality=WEBP_QUALITY, method=4)
             width, height = img.width, img.height
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
-        raise ValidationError({"detail": "Ese archivo no es una foto valida."}) from exc
+        raise ValidationError({"detail": "Ese archivo no es una foto válida."}) from exc
     data = buf.getvalue()
     schema = getattr(connection, "schema_name", "public")
     return ProcessedImage(

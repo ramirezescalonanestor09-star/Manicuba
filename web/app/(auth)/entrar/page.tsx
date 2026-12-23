@@ -42,5 +42,5 @@ export default function EntrarPage() {
       }
     })();
   }, []);
-  return <p className="p-8 text-center text-sm text-fg-muted">Abriendo tu salon...</p>;
+  return <p className="p-8 text-center text-sm text-fg-muted">Abriendo tu salón...</p>;
 }

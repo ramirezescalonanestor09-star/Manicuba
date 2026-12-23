@@ -105,7 +105,7 @@ export default function AgendarPage() {
         if (!hit) return;
         setDesign(hit);
         setForm((f) =>
-          f.description ? f : { ...f, description: `Quiero un diseno como este${hit.caption ? ` (${hit.caption})` : ''}.` },
+          f.description ? f : { ...f, description: `Quiero un diseño como este${hit.caption ? ` (${hit.caption})` : ''}.` },
         );
       })
       .catch(() => undefined);
@@ -140,7 +140,7 @@ export default function AgendarPage() {
         phone: form.phone,
         email: form.email || undefined,
         // Con un servicio elegido, los detalles son opcionales.
-        description: form.description.trim() || 'Sin mas detalles por ahora.',
+        description: form.description.trim() || 'Sin más detalles por ahora.',
         serviceId: chosenService ? Number(chosenService.id) : undefined,
         allergiesNote: form.allergiesNote || undefined,
         budgetEstimate: form.budgetEstimate ? Number(form.budgetEstimate) : undefined,
@@ -165,7 +165,7 @@ export default function AgendarPage() {
         // El servidor responde {detail, errors}: se muestra el primer motivo, no el JSON.
         const body = await res.json().catch(() => null);
         const first = body?.errors ? Object.values(body.errors).flat()[0] : null;
-        throw new Error(String(first || body?.detail || 'No se pudo enviar la solicitud. Intentalo de nuevo.'));
+        throw new Error(String(first || body?.detail || 'No se pudo enviar la solicitud. Inténtalo de nuevo.'));
       }
       const json = await res.json();
       // Este telefono queda reconocido: la solicitud aparecera en "Mis citas".
@@ -186,9 +186,9 @@ export default function AgendarPage() {
         <div className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-primary to-accent text-white shadow-lg">
           <Check size={32} />
         </div>
-        <h1 className="mt-5 font-display text-3xl font-bold">Solicitud enviada!</h1>
+        <h1 className="mt-5 font-display text-3xl font-bold">¡Solicitud enviada!</h1>
         <p className="mt-3 text-fg-soft">
-          Te llevamos a tu pagina de seguimiento. Guarda este enlace por si acaso:
+          Te llevamos a tu página de seguimiento. Guarda este enlace por si acaso:
         </p>
         <p className="mt-3 break-all rounded-2xl bg-surface-2 px-3 py-2 text-xs text-primary">
           {siteUrl()}/r/{done.token}
@@ -205,30 +205,30 @@ export default function AgendarPage() {
             <ChevronLeft size={18} />
             <span className="text-sm">Volver</span>
           </Link>
-          <span className="text-sm font-semibold">Pedir cotizacion</span>
+          <span className="text-sm font-semibold">Pedir cotización</span>
           <span className="w-16" />
         </div>
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 md:px-6">
         <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
-          Cuentanos <span className="heading-grad">tu inspiracion</span>
+          Cuéntanos <span className="heading-grad">tu inspiración</span>
         </h1>
         <p className="mt-2 text-fg-soft">
-          Sube fotos, describe tu idea y recibe una cotizacion personalizada.
+          Sube fotos, describe tu idea y recibe una cotización personalizada.
         </p>
 
         {design && (
           <div className="card mt-4 flex items-center gap-3">
             <img
               src={`/files/${design.storageKey}`}
-              alt={design.caption ?? 'Diseno elegido'}
+              alt={design.caption ?? 'Diseño elegido'}
               className="h-16 w-16 shrink-0 rounded-xl object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">Quieres este diseno</p>
+              <p className="text-sm font-semibold">Quieres este diseño</p>
               <p className="truncate text-sm text-fg-soft">
-                {design.caption ?? 'Tu manicuri lo vera junto a tu solicitud.'}
+                {design.caption ?? 'Tu manicuri lo verá junto a tu solicitud.'}
               </p>
             </div>
             <button type="button" onClick={() => setDesign(null)} className="btn-ghost text-xs">
@@ -241,8 +241,8 @@ export default function AgendarPage() {
           <Section
             step={1}
             icon={<Heart size={16} />}
-            title="Quien eres?"
-            description="Para poder contactarte con la cotizacion."
+            title="¿Quién eres?"
+            description="Para poder contactarte con la cotización."
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -255,7 +255,7 @@ export default function AgendarPage() {
                 />
               </div>
               <div>
-                <label className="label">Telefono</label>
+                <label className="label">Teléfono</label>
                 <input
                   className="input"
                   required
@@ -282,8 +282,8 @@ export default function AgendarPage() {
           <Section
             step={2}
             icon={<Sparkles size={16} />}
-            title="Que quieres?"
-            description="Mientras mas detalles, mas precisa la cotizacion."
+            title="¿Qué quieres?"
+            description="Mientras más detalles, más precisa la cotización."
           >
             {services.length > 0 && (
               <div className="mb-4">
@@ -313,7 +313,7 @@ export default function AgendarPage() {
                 <p className="mt-2 text-xs text-fg-muted">
                   {chosenService
                     ? `${chosenService.durationMin} min. El precio final te lo confirma la manicuri.`
-                    : 'Opcional: si aun no lo tienes claro, describelo abajo.'}
+                    : 'Opcional: si aún no lo tienes claro, descríbelo abajo.'}
                 </p>
               </div>
             )}
@@ -321,7 +321,7 @@ export default function AgendarPage() {
               className="input min-h-[120px]"
               required={!chosenService}
               minLength={5}
-              placeholder="Cuentanos colores, estilo, longitud, ocasion..."
+              placeholder="Cuéntanos colores, estilo, longitud, ocasión..."
               value={form.description}
               onChange={(e) => update('description', e.target.value)}
             />
@@ -330,7 +330,7 @@ export default function AgendarPage() {
                 <label className="label">Alergias o cuidados</label>
                 <input
                   className="input"
-                  placeholder="ej: alergica al acrilico"
+                  placeholder="ej: alérgica al acrílico"
                   value={form.allergiesNote}
                   onChange={(e) => update('allergiesNote', e.target.value)}
                 />
@@ -352,7 +352,7 @@ export default function AgendarPage() {
           <Section
             step={3}
             icon={<Camera size={16} />}
-            title="Fotos de inspiracion"
+            title="Fotos de inspiración"
             description="Hasta 5 fotos. JPG, PNG o WebP."
           >
             <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-border-strong bg-surface-2 px-4 py-8 text-center transition hover:border-primary hover:bg-primary-soft/40">
@@ -365,7 +365,7 @@ export default function AgendarPage() {
               />
               <Upload className="mx-auto text-fg-muted" size={28} />
               <p className="mt-2 text-sm font-medium">Toca para subir fotos</p>
-              <p className="mt-1 text-xs text-fg-muted">o arrastra desde tu galeria</p>
+              <p className="mt-1 text-xs text-fg-muted">o arrastra desde tu galería</p>
             </label>
             {previews.length > 0 && (
               <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -392,7 +392,7 @@ export default function AgendarPage() {
           <Section
             step={4}
             icon={<Calendar size={16} />}
-            title="Cuando y como"
+            title="Cuándo y cómo"
             description="Tus preferencias para que la manicuri se adapte."
           >
             <div className="grid gap-4 sm:grid-cols-2">
@@ -410,7 +410,7 @@ export default function AgendarPage() {
                 </select>
               </div>
               <div>
-                <label className="label">Como prefieres que te contactemos?</label>
+                <label className="label">¿Cómo prefieres que te contactemos?</label>
                 <select
                   className="select"
                   value={form.preferredChannel}
@@ -421,12 +421,12 @@ export default function AgendarPage() {
                   <option value="TELEGRAM">Telegram</option>
                   <option value="EMAIL">Correo</option>
                   <option value="SMS">SMS</option>
-                  <option value="INAPP">Aqui mismo (chat)</option>
+                  <option value="INAPP">Aquí mismo (chat)</option>
                 </select>
               </div>
             </div>
             <div className="mt-4">
-              <p className="label">Dia y hora que prefieres (opcional)</p>
+              <p className="label">Día y hora que prefieres (opcional)</p>
               <SlotPicker
                 slug={params.slug}
                 serviceId={chosenService?.id}
@@ -445,7 +445,7 @@ export default function AgendarPage() {
               onChange={(e) => update('consentContact', e.target.checked)}
             />
             <span className="text-fg-soft">
-              Acepto que la manicuri me contacte por mi telefono o correo para esta solicitud.
+              Acepto que la manicuri me contacte por mi teléfono o correo para esta solicitud.
             </span>
           </label>
 

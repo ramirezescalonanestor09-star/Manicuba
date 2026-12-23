@@ -84,7 +84,7 @@ export default function CajaPage() {
       });
       setForm({ amount: '', currency: 'CUP', category: '', description: '' });
       if (res.queued) {
-        toast.show('Sin conexion: el gasto quedo guardado en el telefono y se enviara solo.');
+        toast.show('Sin conexión: el gasto quedó guardado en el teléfono y se enviará solo.');
         return;
       }
       toast.success('Gasto registrado');
@@ -196,13 +196,13 @@ export default function CajaPage() {
         </select>
         <input
           className="input"
-          placeholder="Categoria"
+          placeholder="Categoría"
           value={form.category}
           onChange={(e) => setForm({ ...form, category: e.target.value })}
         />
         <input
           className="input"
-          placeholder="Descripcion"
+          placeholder="Descripción"
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />

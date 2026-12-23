@@ -24,7 +24,7 @@ interface Exc {
 
 // Semana empezando en lunes; el servidor usa 0 = domingo.
 const DAYS = [
-  [1, 'Lunes'], [2, 'Martes'], [3, 'Miercoles'], [4, 'Jueves'], [5, 'Viernes'], [6, 'Sabado'], [0, 'Domingo'],
+  [1, 'Lunes'], [2, 'Martes'], [3, 'Miércoles'], [4, 'Jueves'], [5, 'Viernes'], [6, 'Sábado'], [0, 'Domingo'],
 ] as const;
 
 /** Horario semanal y dias libres: de aqui salen las horas que ven las clientas. */
@@ -63,7 +63,7 @@ export default function HorarioPage() {
     if (!wins) return;
     const bad = wins.find((w) => w.endTime <= w.startTime);
     if (bad) {
-      toast.error('Revisa las horas: el cierre debe ser despues de la apertura.');
+      toast.error('Revisa las horas: el cierre debe ser después de la apertura.');
       return;
     }
     setSaving(true);
@@ -86,7 +86,7 @@ export default function HorarioPage() {
         json: { date: off.date, type: 'BLOCKED', reason: off.reason },
       });
       setOff({ date: '', reason: '' });
-      toast.success('Dia cerrado: tus clientas no veran horas ese dia');
+      toast.success('Día cerrado: tus clientas no verán horas ese día');
       load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
@@ -106,7 +106,7 @@ export default function HorarioPage() {
       <h1 className="text-2xl font-bold text-primary">Mi horario</h1>
       <p className="text-sm text-fg-soft">
         Tus clientas solo pueden elegir horas dentro de este horario. Si haces una pausa al
-        mediodia, agrega un segundo tramo.
+        mediodía, agrega un segundo tramo.
       </p>
 
       <section className="card divide-y divide-border">
@@ -180,13 +180,13 @@ export default function HorarioPage() {
       </button>
 
       <section className="card space-y-3">
-        <h2 className="text-lg font-semibold">Dias que no trabajas</h2>
-        <p className="text-sm text-fg-soft">Vacaciones, un feriado, un turno medico. Ese dia no se ofrecen horas.</p>
+        <h2 className="text-lg font-semibold">Días que no trabajas</h2>
+        <p className="text-sm text-fg-soft">Vacaciones, un feriado, un turno médico. Ese día no se ofrecen horas.</p>
         <form onSubmit={addOff} className="grid gap-2 sm:grid-cols-[auto_1fr_auto]">
           <input
             type="date"
             className="input"
-            aria-label="Dia"
+            aria-label="Día"
             required
             min={new Date().toISOString().slice(0, 10)}
             value={off.date}
@@ -194,13 +194,13 @@ export default function HorarioPage() {
           />
           <input
             className="input"
-            placeholder="Motivo (solo lo ves tu)"
+            placeholder="Motivo (solo lo ves tú)"
             aria-label="Motivo"
             maxLength={200}
             value={off.reason}
             onChange={(e) => setOff({ ...off, reason: e.target.value })}
           />
-          <button className="btn-ghost">Cerrar ese dia</button>
+          <button className="btn-ghost">Cerrar ese día</button>
         </form>
         {excs.filter((x) => x.type === 'BLOCKED').map((x) => (
           <div key={x.id} className="flex items-center justify-between gap-2 text-sm">
